@@ -312,7 +312,7 @@ describe('processWebhookEvents', () => {
           kind: 'template',
           name: 'pedido_cliente_aceptado',
           headerParams: {},
-          bodyParams: { negocio: 'Café de Prueba' },
+          bodyParams: { negocio: 'Café de Prueba', folio: 'A7K3' },
           buttonPayloads: [],
           urlButtonParam: 'tok-de-prueba-0123456789',
           callbackData: customerCallbackData(ORDER_ID),

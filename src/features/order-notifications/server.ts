@@ -20,7 +20,7 @@ import {
 
 // One literal, so supabase-js infers the row type from database.types.ts.
 const ORDER_COLUMNS =
-  'id, token, status, mode, items, subtotal_cents, delivery_fee_cents, total_cents, customer_name, customer_phone, delivery_lat, delivery_lng, delivery_directions, delivery_references, pays_with, businesses(name, phone, phone_is_whatsapp, whatsapp_phone)'
+  'id, token, folio, status, mode, items, subtotal_cents, delivery_fee_cents, total_cents, customer_name, customer_phone, delivery_lat, delivery_lng, delivery_directions, delivery_references, pays_with, businesses(name, phone, phone_is_whatsapp, whatsapp_phone)'
 
 type BusinessContact = {
   name: string
@@ -81,6 +81,7 @@ async function loadOrder(orderId: string): Promise<OrderForMessage | null> {
     paysWith: row.pays_with,
     businessWhatsapp: businessWhatsapp(row.businesses),
     token: row.token,
+    folio: row.folio,
     businessName: row.businesses?.name ?? '',
   }
 }

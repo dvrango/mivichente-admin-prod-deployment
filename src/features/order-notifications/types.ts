@@ -36,6 +36,8 @@ export type OrderForMessage = {
   businessWhatsapp: string | null
   /** The order's secret: the customer's link is /pedido/<token>. */
   token: string
+  /** Short code the customer quotes, e.g. A7K3. Public: it does not open the order. */
+  folio: string
   businessName: string
 }
 

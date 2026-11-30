@@ -25,6 +25,12 @@ begin
     raise exception 'order_is_immutable' using errcode = '42501';
   end if;
 
+  -- El folio se pone una vez (al crear, o en el backfill de esta migración) y
+  -- no cambia: ni se reescribe ni vuelve a null.
+  if old.folio is not null and new.folio is distinct from old.folio then
+    raise exception 'order_is_immutable' using errcode = '42501';
+  end if;
+
   -- De los platillos, lo único que se puede hacer es borrar las notas: son
   -- texto libre y el cliente puede escribir ahí su teléfono o su casa, así que
   -- la retención tiene que poder quitarlas igual que los datos del cliente.
