@@ -204,6 +204,7 @@ describe('messages after a tap', () => {
       '2× Americano grande (Leche de almendra, Extra shot)\n   Nota: sin azúcar',
     )
     expect(message.body).toContain('Cómo llegar: Entrando por la calle\nde la iglesia')
+    expect(message.body).toContain('Folio: A7K3')
     expect(message.buttons).toEqual([
       { id: `order:${ORDER_ID}:preparing`, title: 'Lo estoy preparando' },
     ])
@@ -270,7 +271,7 @@ describe('customerNotice', () => {
       kind: 'template',
       name: 'pedido_cliente_aceptado',
       headerParams: {},
-      bodyParams: { negocio: 'Café de Prueba' },
+      bodyParams: { negocio: 'Café de Prueba', folio: 'A7K3' },
       buttonPayloads: [],
       urlButtonParam: order.token,
       callbackData: `customer:${ID}`,

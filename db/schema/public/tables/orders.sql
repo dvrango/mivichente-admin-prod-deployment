@@ -62,6 +62,15 @@ GRANT SELECT ON TABLE "public"."orders" TO "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."orders" TO "postgres";
 
+ALTER TABLE "public"."orders"
+  ADD COLUMN "folio" text NOT NULL DEFAULT public.new_order_folio();
+
+ALTER TABLE "public"."orders"
+  ADD CONSTRAINT "orders_folio_format_check" CHECK ((folio ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$'::text));
+
+ALTER TABLE "public"."orders"
+  ADD CONSTRAINT "orders_folio_key" UNIQUE (folio);
+
 COMMENT ON COLUMN "public"."orders"."accepted_at" IS 'Hora del cambio a ese estado; igual rejected_at, preparing_at, on_the_way_at y delivered_at. Las escribe orders_guard, nadie más.';
 
 COMMENT ON COLUMN "public"."orders"."customer_phone" IS '10 dígitos. Obligatorio al crear (create_order). Nulable para que la retención pueda borrarlo; una vez escrito solo puede pasar a null.';
@@ -79,6 +88,8 @@ COMMENT ON COLUMN "public"."orders"."status" IS 'pending → accepted or rejecte
 COMMENT ON COLUMN "public"."orders"."token" IS 'Secreto con el que el cliente lee su pedido; la app lo guarda en el dispositivo. El id no es secreto: puede ir en registros y en los botones de WhatsApp, y no sirve para leer el pedido.';
 
 COMMENT ON TABLE "public"."orders" IS 'Pedido del flujo con estados (piloto). Anon no tiene grants: crea, lee, retira y confirma su pedido por token vía create_order / get_order / withdraw_order / confirm_order_received. El servidor cambia el estado con set_order_status (service_role) y anota el aviso al restaurante en notify_*. Solo el admin lee la tabla. Un pedido solo nace por create_order: service_role no tiene INSERT. orders_guard impide transiciones inválidas y cambios a lo pedido.';
+
+COMMENT ON COLUMN "public"."orders"."folio" IS 'Folio corto que el cliente cita y el equipo busca (p. ej. A7K3). No abre el pedido: la llave sigue siendo el token. Lo pone create_order y nadie lo cambia después (orders_guard).';
 
 REVOKE ALL ON TABLE "public"."orders" FROM "service_role";
 

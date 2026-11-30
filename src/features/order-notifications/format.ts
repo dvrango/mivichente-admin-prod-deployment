@@ -227,7 +227,10 @@ export function customerNotice(
     kind: 'template',
     name,
     headerParams: {},
-    bodyParams: { negocio: clip(oneLine(order.businessName), HEADER_MAX) || 'el negocio' },
+    bodyParams: {
+      negocio: clip(oneLine(order.businessName), HEADER_MAX) || 'el negocio',
+      folio: order.folio,
+    },
     buttonPayloads: [],
     urlButtonParam: order.token,
     callbackData: customerCallbackData(order.id),
@@ -292,6 +295,7 @@ export function nextButtons(order: OrderForMessage, status: OrderStatus): ReplyB
 export function kitchenDetail(order: OrderForMessage): string {
   const lines = [
     `Pedido de ${customerName(order)} · ${order.mode === 'pickup' ? 'para recoger' : 'a domicilio'}`,
+    `Folio: ${order.folio}`,
     '',
     ...order.items.flatMap((item) => {
       const name = [item.name, item.variant_name].filter(Boolean).join(' ')

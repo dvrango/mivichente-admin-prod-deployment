@@ -2535,6 +2535,7 @@ export type Database = {
           delivery_lat: number | null
           delivery_lng: number | null
           delivery_references: string | null
+          folio: string
           id: string
           items: Json
           mode: string
@@ -2562,6 +2563,7 @@ export type Database = {
           delivery_lat?: number | null
           delivery_lng?: number | null
           delivery_references?: string | null
+          folio?: string
           id?: string
           items: Json
           mode: string
@@ -2589,6 +2591,7 @@ export type Database = {
           delivery_lat?: number | null
           delivery_lng?: number | null
           delivery_references?: string | null
+          folio?: string
           id?: string
           items?: Json
           mode?: string
@@ -3081,6 +3084,7 @@ export type Database = {
           created_at: string
           delivered_at: string
           delivery_fee_cents: number
+          folio: string
           items: Json
           mode: string
           notify_status: string
@@ -3127,6 +3131,7 @@ export type Database = {
         }
         Returns: string
       }
+      new_order_folio: { Args: never; Returns: string }
       notify_due_orders: { Args: never; Returns: number }
       order_status_transition_ok: {
         Args: { p_from: string; p_to: string }
@@ -3380,7 +3385,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_11_20: {
+      messages_2026_11_29: {
         Row: {
           event: string | null
           extension: string
@@ -3413,7 +3418,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_11_21: {
+      messages_2026_11_30: {
         Row: {
           event: string | null
           extension: string
@@ -3446,7 +3451,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_11_22: {
+      messages_2026_12_01: {
         Row: {
           event: string | null
           extension: string
@@ -3479,7 +3484,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_11_23: {
+      messages_2026_12_02: {
         Row: {
           event: string | null
           extension: string
@@ -3512,7 +3517,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_11_24: {
+      messages_2026_12_03: {
         Row: {
           event: string | null
           extension: string

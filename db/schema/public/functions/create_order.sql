@@ -40,6 +40,7 @@ declare
   v_total       integer;
   v_snapshot    jsonb := '[]'::jsonb;
   v_token       text;
+  v_attempt     integer;
 begin
   select * into v_business
     from public.businesses b
@@ -239,16 +240,27 @@ begin
     raise exception 'price_changed' using errcode = 'P0001';
   end if;
 
-  insert into public.orders (
-    business_id, mode, items, subtotal_cents, delivery_fee_cents, total_cents,
-    customer_name, customer_phone, delivery_lat, delivery_lng,
-    delivery_directions, delivery_references, pays_with
-  ) values (
-    v_business.id, p_mode, v_snapshot, v_subtotal, v_fee, v_total,
-    v_name, v_phone, v_lat, v_lng,
-    v_directions, v_references, v_pays_with
-  )
-  returning token into v_token;
+  -- The folio is random, so a taken one raises unique_violation and we draw
+  -- again. Ten clashes in a row is not chance: it is raised, not hidden.
+  for v_attempt in 1..10 loop
+    begin
+      insert into public.orders (
+        business_id, mode, items, subtotal_cents, delivery_fee_cents, total_cents,
+        customer_name, customer_phone, delivery_lat, delivery_lng,
+        delivery_directions, delivery_references, pays_with
+      ) values (
+        v_business.id, p_mode, v_snapshot, v_subtotal, v_fee, v_total,
+        v_name, v_phone, v_lat, v_lng,
+        v_directions, v_references, v_pays_with
+      )
+      returning token into v_token;
+      exit;
+    exception when unique_violation then
+      if v_attempt = 10 then
+        raise;
+      end if;
+    end;
+  end loop;
 
   return v_token;
 end;

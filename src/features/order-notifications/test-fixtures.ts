@@ -32,6 +32,7 @@ export function makeOrder(overrides: Partial<OrderForMessage> = {}): OrderForMes
     paysWith: '200',
     businessWhatsapp: '6189998877',
     token: 'tok-de-prueba-0123456789',
+    folio: 'A7K3',
     businessName: 'Café de Prueba',
     ...overrides,
   }
