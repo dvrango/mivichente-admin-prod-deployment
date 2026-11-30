@@ -34,6 +34,9 @@ export type OrderForMessage = {
   paysWith: string | null
   /** The business WhatsApp, 10 digits; null if the business has none anymore. */
   businessWhatsapp: string | null
+  /** The order's secret: the customer's link is /pedido/<token>. */
+  token: string
+  businessName: string
 }
 
 export type ReplyButton = { id: string; title: string }
@@ -49,6 +52,8 @@ export type OutgoingMessage =
       bodyParams: Record<string, string>
       /** Quick reply payloads, in the order of the template buttons. */
       buttonPayloads: string[]
+      /** Fills the {{1}} of a dynamic URL button; left out when the template has none. */
+      urlButtonParam?: string
       /** Comes back in Meta's delivery statuses, to find the order. */
       callbackData: string
     }

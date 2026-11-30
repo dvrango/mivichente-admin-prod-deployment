@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   afterChangeMessages,
   buttonPayload,
+  customerCallbackData,
+  customerNotice,
+  parseCustomerCallbackData,
   displayPhone,
   itemsLine,
   money,
@@ -254,5 +257,51 @@ describe('messages after a tap', () => {
         'Ya aceptaste el pedido de Ana López. Si no se va a poder entregar, llámale al cliente: +52 618 123 4567',
       )
     }
+  })
+})
+
+describe('customerNotice', () => {
+  const ID = '11111111-2222-4333-8444-555555555555'
+
+  it('says the step to the customer, with the business name and his order link only', () => {
+    const order = makeOrder({ status: 'accepted', businessName: 'Café\n  de   Prueba' })
+    const notice = customerNotice(order, 'accepted')
+    expect(notice).toEqual({
+      kind: 'template',
+      name: 'pedido_cliente_aceptado',
+      headerParams: {},
+      bodyParams: { negocio: 'Café de Prueba' },
+      buttonPayloads: [],
+      urlButtonParam: order.token,
+      callbackData: `customer:${ID}`,
+    })
+    // No address, phone or dishes in any parameter.
+    const text = JSON.stringify(notice)
+    expect(text).not.toContain('Ana López')
+    expect(text).not.toContain('6181234567')
+    expect(text).not.toContain('Americano')
+    expect(text).not.toContain('Casa azul')
+  })
+
+  it('uses the pickup and delivery templates for on_the_way', () => {
+    expect(customerNotice(makeOrder(), 'on_the_way')).toMatchObject({
+      name: 'pedido_cliente_salio',
+    })
+    expect(customerNotice(makeOrder({ mode: 'pickup' }), 'on_the_way')).toMatchObject({
+      name: 'pedido_cliente_listo',
+    })
+  })
+
+  it('stays quiet for the steps the customer does not wait for', () => {
+    expect(customerNotice(makeOrder(), 'preparing')).toBeNull()
+    expect(customerNotice(makeOrder(), 'pending')).toBeNull()
+    expect(customerNotice(makeOrder(), 'delivered')).toBeNull()
+    expect(customerNotice(makeOrder(), 'withdrawn')).toBeNull()
+  })
+
+  it('reads its own callback prefix only, never the restaurant one', () => {
+    expect(parseCustomerCallbackData(customerCallbackData(ID))).toBe(ID)
+    expect(parseCustomerCallbackData(`order:${ID}`)).toBeNull()
+    expect(parseCustomerCallbackData('customer:no-es-uuid')).toBeNull()
   })
 })

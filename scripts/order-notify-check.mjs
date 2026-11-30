@@ -201,6 +201,11 @@ const tap = (orderId, action, from = `521${OWNER}`) =>
     ],
   })
 
+// The owner's messages and the customer's notices arrive in the same `sent`.
+const CUSTOMER = '6181234567' // the phone create_order was given
+const toOwner = () => sent.filter((m) => m.body.to.endsWith(OWNER))
+const toCustomer = () => sent.filter((m) => m.body.to === `52${CUSTOMER}`)
+
 const templateParams = (message, component) =>
   Object.fromEntries(
     message.body.template.components
@@ -358,16 +363,30 @@ try {
   }
 
   const step = async (action, expected, label) => {
-    const before = sent.length
+    const before = toOwner().length
     const response = await postWebhook(tap(order.id, action))
     ok(`${label}: el webhook responde 200`, response.status === 200)
-    await waitFor(async () => sent.length > before, `respuesta a ${action}`)
+    await waitFor(async () => toOwner().length > before, `respuesta a ${action}`)
     const status = (await orderRow(token)).status
     ok(`${label}: el pedido queda ${expected}`, status === expected, status)
-    return sent.at(-1).body
+    return toOwner().at(-1).body
   }
 
+  const customerBefore = toCustomer().length
   let reply = await step('accepted', 'accepted', 'Aceptar')
+  await waitFor(async () => toCustomer().length === customerBefore + 1, 'aviso al cliente')
+  const notice = toCustomer().at(-1).body
+  // The template only: `to` is the customer's own number, of course it has it.
+  const noticeText = JSON.stringify(notice.template)
+  ok(
+    'al aceptar, el cliente recibe pedido_cliente_aceptado con el link a su pedido',
+    notice.template.name === 'pedido_cliente_aceptado' &&
+      notice.biz_opaque_callback_data === `customer:${order.id}` &&
+      notice.template.components.find((c) => c.sub_type === 'url').parameters[0].text === token &&
+      !noticeText.includes(CUSTOMER) &&
+      !noticeText.includes('Cliente de prueba'),
+    notice,
+  )
   ok(
     'al aceptar llega el pedido para la cocina con el botón de preparar',
     reply.type === 'interactive' &&
@@ -380,6 +399,10 @@ try {
   )
 
   reply = await step('accepted', 'accepted', 'Aceptar repetido')
+  ok(
+    'el toque repetido no vuelve a avisar al cliente',
+    toCustomer().length === customerBefore + 1,
+  )
   ok(
     'el toque repetido contesta en qué va, con el botón siguiente',
     reply.interactive?.body.text === 'El pedido de Cliente de prueba ya está aceptado.' &&
@@ -417,16 +440,16 @@ try {
 
   // --- texto libre ------------------------------------------------------------
   {
-    const before = sent.length
+    const before = toOwner().length
     await postWebhook(
       webhookBody({
         messages: [{ from: `521${OWNER}`, id: 'x', type: 'text', text: { body: 'hola' } }],
       }),
     )
-    await waitFor(async () => sent.length > before, 'respuesta al texto')
+    await waitFor(async () => toOwner().length > before, 'respuesta al texto')
     ok(
       'un texto recibe la respuesta de que nadie lee el número',
-      sent.at(-1).body.text.body.startsWith('Este número'),
+      toOwner().at(-1).body.text.body.startsWith('Este número'),
     )
   }
 
@@ -490,7 +513,7 @@ try {
     await waitFor(async () => sent.length > prep, 'preparar para recoger')
     ok(
       'para recoger, el botón dice «Ya está listo»',
-      sent.at(-1).body.interactive.action.buttons[0].reply.title === 'Ya está listo',
+      toOwner().at(-1).body.interactive.action.buttons[0].reply.title === 'Ya está listo',
     )
   }
 

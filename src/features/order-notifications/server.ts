@@ -5,7 +5,13 @@ import { sendWhatsapp, whatsappConfig, type WhatsappConfig } from './meta'
 import { notifyRestaurant, type NotifyDeps } from './notify'
 import { sameSecret, verifyMetaSignature } from './signature'
 import type { NotifyStatus, OrderForMessage, OrderItem, OrderMode, OrderStatus } from './types'
-import { parseWebhook, processWebhookEvents, type WebhookDeps, type WebhookEvent } from './webhook'
+import {
+  isBusinessNumber,
+  parseWebhook,
+  processWebhookEvents,
+  type WebhookDeps,
+  type WebhookEvent,
+} from './webhook'
 
 // Orders are read and written with service_role: the restaurant has no
 // session, and anon has no grants on `orders`. set_order_status and the
@@ -14,9 +20,10 @@ import { parseWebhook, processWebhookEvents, type WebhookDeps, type WebhookEvent
 
 // One literal, so supabase-js infers the row type from database.types.ts.
 const ORDER_COLUMNS =
-  'id, status, mode, items, subtotal_cents, delivery_fee_cents, total_cents, customer_name, customer_phone, delivery_lat, delivery_lng, delivery_directions, delivery_references, pays_with, businesses(phone, phone_is_whatsapp, whatsapp_phone)'
+  'id, token, status, mode, items, subtotal_cents, delivery_fee_cents, total_cents, customer_name, customer_phone, delivery_lat, delivery_lng, delivery_directions, delivery_references, pays_with, businesses(name, phone, phone_is_whatsapp, whatsapp_phone)'
 
 type BusinessContact = {
+  name: string
   phone: string
   phone_is_whatsapp: boolean
   whatsapp_phone: string | null
@@ -73,6 +80,8 @@ async function loadOrder(orderId: string): Promise<OrderForMessage | null> {
     deliveryReferences: row.delivery_references,
     paysWith: row.pays_with,
     businessWhatsapp: businessWhatsapp(row.businesses),
+    token: row.token,
+    businessName: row.businesses?.name ?? '',
   }
 }
 
@@ -168,6 +177,15 @@ function webhookDeps(config: WhatsappConfig): WebhookDeps {
       return { status: data[0].status as OrderStatus, changed: data[0].changed }
     },
     send: (to, message) => sendWhatsapp(config, to, message),
+    async isOwnerNumber(from) {
+      // Only the owners of businesses on the flow: anyone else gets no answer.
+      const { data, error } = await createAdminClient()
+        .from('businesses')
+        .select('name, phone, phone_is_whatsapp, whatsapp_phone')
+        .eq('accepts_orders', true)
+      if (error) throw new Error(`No se pudo leer los negocios: ${error.message}`)
+      return (data ?? []).some((b) => isBusinessNumber(from, businessWhatsapp(b)))
+    },
     async markDeliveryFailed(orderId, error) {
       // A notice Meta took, even if the failure arrives before the server
       // wrote `sent`: then markSent finds it failed and leaves it alone.

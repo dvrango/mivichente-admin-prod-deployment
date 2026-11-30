@@ -178,6 +178,62 @@ export function statusLabel(status: OrderStatus, mode: OrderForMessage['mode']):
   return STATUS_LABEL[status]
 }
 
+// ------------------------------------------------------- customer's notice
+
+export const TEMPLATE_CUSTOMER_ACCEPTED = 'pedido_cliente_aceptado'
+export const TEMPLATE_CUSTOMER_REJECTED = 'pedido_cliente_rechazado'
+export const TEMPLATE_CUSTOMER_ON_THE_WAY = 'pedido_cliente_salio'
+export const TEMPLATE_CUSTOMER_READY = 'pedido_cliente_listo'
+
+/**
+ * Its own prefix, not `order:`: a failed delivery of the customer's notice
+ * must not be read as a failed notice to the restaurant (parseCallbackData).
+ */
+export function customerCallbackData(orderId: string): string {
+  return `customer:${orderId}`
+}
+
+export function parseCustomerCallbackData(value: string | null | undefined): string | null {
+  const parts = (value ?? '').split(':')
+  if (parts.length !== 2 || parts[0] !== 'customer' || !UUID.test(parts[1])) return null
+  return parts[1].toLowerCase()
+}
+
+/**
+ * What the customer gets after a step. Only the three steps he waits for;
+ * «en preparación» and the rest say nothing. The message carries the business
+ * name and the link to his order, and nothing else: no address, no phone, no
+ * dishes. The number does not answer, so the text says so.
+ */
+export function customerNotice(
+  order: OrderForMessage,
+  status: OrderStatus,
+): OutgoingMessage | null {
+  let name: string
+  switch (status) {
+    case 'accepted':
+      name = TEMPLATE_CUSTOMER_ACCEPTED
+      break
+    case 'rejected':
+      name = TEMPLATE_CUSTOMER_REJECTED
+      break
+    case 'on_the_way':
+      name = order.mode === 'pickup' ? TEMPLATE_CUSTOMER_READY : TEMPLATE_CUSTOMER_ON_THE_WAY
+      break
+    default:
+      return null
+  }
+  return {
+    kind: 'template',
+    name,
+    headerParams: {},
+    bodyParams: { negocio: clip(oneLine(order.businessName), HEADER_MAX) || 'el negocio' },
+    buttonPayloads: [],
+    urlButtonParam: order.token,
+    callbackData: customerCallbackData(order.id),
+  }
+}
+
 // ---------------------------------------------------------------- messages
 
 /** The first message: an approved template with Aceptar and Rechazar. */

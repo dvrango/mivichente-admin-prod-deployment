@@ -3,11 +3,14 @@
  * logic over injected dependencies, so the tests can drive it without Meta or
  * the database; `server.ts` wires the real ones.
  */
+import { normalizeMxPhone } from '@/lib/validation/phone'
 import {
   UNATTENDED_REPLY,
   afterChangeMessages,
+  customerNotice,
   parseButtonPayload,
   parseCallbackData,
+  parseCustomerCallbackData,
   unchangedMessage,
 } from './format'
 import type {
@@ -22,6 +25,7 @@ export type WebhookEvent =
   | { kind: 'tap'; from: string; orderId: string; action: OrderAction }
   | { kind: 'message'; from: string }
   | { kind: 'delivery_failed'; orderId: string; error: string }
+  | { kind: 'customer_delivery_failed'; orderId: string; error: string }
 
 export type WebhookDeps = {
   loadOrder(orderId: string): Promise<OrderForMessage | null>
@@ -32,6 +36,8 @@ export type WebhookDeps = {
   /** `to` is the WhatsApp id: country code and number, digits only. */
   send(to: string, message: OutgoingMessage): Promise<SendResult>
   markDeliveryFailed(orderId: string, error: string): Promise<void>
+  /** True when `from` is the WhatsApp of a business on the flow (its owner). */
+  isOwnerNumber(from: string): Promise<boolean>
   log(message: string, detail?: unknown): void
 }
 
@@ -78,18 +84,22 @@ export function parseWebhook(body: unknown, phoneNumberId: string): WebhookEvent
       for (const raw of arr(value.statuses)) {
         const status = obj(raw)
         if (status.status !== 'failed') continue
-        // Only the new-order template carries the callback data.
-        const orderId = parseCallbackData(str(status.biz_opaque_callback_data))
-        if (!orderId) continue
+        // Only our templates carry callback data: the restaurant's new-order
+        // notice (`order:`) and the customer's notice (`customer:`).
+        const callback = str(status.biz_opaque_callback_data)
+        const orderId = parseCallbackData(callback)
+        const customerOrderId = parseCustomerCallbackData(callback)
+        if (!orderId && !customerOrderId) continue
         const error = obj(arr(status.errors)[0])
         const details = str(obj(error.error_data).details)
-        events.push({
-          kind: 'delivery_failed',
-          orderId,
-          error: [error.code, str(error.title) ?? str(error.message), details]
-            .filter(Boolean)
-            .join(': '),
-        })
+        const reason = [error.code, str(error.title) ?? str(error.message), details]
+          .filter(Boolean)
+          .join(': ')
+        events.push(
+          orderId
+            ? { kind: 'delivery_failed', orderId, error: reason }
+            : { kind: 'customer_delivery_failed', orderId: customerOrderId!, error: reason },
+        )
       }
     }
   }
@@ -100,9 +110,16 @@ export async function processWebhookEvents(events: WebhookEvent[], deps: Webhook
   for (const event of events) {
     try {
       if (event.kind === 'tap') await handleTap(event, deps)
-      else if (event.kind === 'message')
-        await reply(deps, event.from, [{ kind: 'text', body: UNATTENDED_REPLY }])
-      else await deps.markDeliveryFailed(event.orderId, event.error || 'Meta no entregó el mensaje')
+      else if (event.kind === 'message') {
+        // Customers get no answer: the number only sends them notices. The
+        // restaurant's texts get the unattended reply, as before.
+        if (await deps.isOwnerNumber(event.from))
+          await reply(deps, event.from, [{ kind: 'text', body: UNATTENDED_REPLY }])
+      } else if (event.kind === 'customer_delivery_failed') {
+        // Logged only: the order and the restaurant's notice do not change.
+        deps.log('customer notice not delivered', { orderId: event.orderId, error: event.error })
+      } else
+        await deps.markDeliveryFailed(event.orderId, event.error || 'Meta no entregó el mensaje')
     } catch (error) {
       deps.log('whatsapp webhook event failed', { event, error: String(error) })
     }
@@ -128,7 +145,27 @@ async function handleTap(event: Extract<WebhookEvent, { kind: 'tap' }>, deps: We
   const messages = result.changed
     ? afterChangeMessages(current, result.status)
     : [unchangedMessage(current, event.action, result.status)]
-  await reply(deps, event.from, messages)
+  try {
+    await reply(deps, event.from, messages)
+  } finally {
+    // After the restaurant's answer, and even if that failed: the customer
+    // hears about a step that really happened. A repeated tap changes nothing,
+    // so it sends nothing.
+    if (result.changed) await noticeCustomer(current, deps)
+  }
+}
+
+/** The customer's notice of a step. A failure is logged and changes nothing else. */
+async function noticeCustomer(order: OrderForMessage, deps: WebhookDeps) {
+  const notice = customerNotice(order, order.status)
+  if (!notice) return
+  const phone = normalizeMxPhone(order.customerPhone)
+  if (phone.length !== 10) {
+    deps.log('customer notice without a valid phone', { orderId: order.id })
+    return
+  }
+  const sent = await deps.send(`52${phone}`, notice)
+  if (!sent.ok) deps.log('customer notice failed', { orderId: order.id, error: sent.error })
 }
 
 /**
