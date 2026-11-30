@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { UNATTENDED_REPLY, buttonPayload } from './format'
 import { sameSecret, verifyMetaSignature } from './signature'
 import { ORDER_ID, makeOrder } from './test-fixtures'
+import { customerCallbackData } from './format'
 import type { OrderAction, OrderForMessage, OrderStatus, OutgoingMessage } from './types'
 import { parseWebhook, processWebhookEvents, type WebhookDeps } from './webhook'
 
@@ -82,10 +83,19 @@ function fakeDeps(order: OrderForMessage = makeOrder()) {
       return { ok: true as const, messageId: `wamid.out.${state.sent.length}` }
     }),
     markDeliveryFailed: vi.fn(async () => {}),
+    isOwnerNumber: vi.fn(async (from: string) => from === OWNER),
     log: vi.fn(),
   }
   return { state, deps }
 }
+
+/** What the owner's number got, in order. */
+const toOwner = (state: { sent: { to: string; message: OutgoingMessage }[] }) =>
+  state.sent.filter((s) => s.to === OWNER)
+const lastToOwner = (state: { sent: { to: string; message: OutgoingMessage }[] }) =>
+  toOwner(state).at(-1)
+const toCustomer = (state: { sent: { to: string; message: OutgoingMessage }[] }) =>
+  state.sent.filter((s) => s.to === '526181234567')
 
 async function run(payload: unknown, deps: WebhookDeps) {
   await processWebhookEvents(parseWebhook(payload, PHONE_NUMBER_ID), deps)
@@ -178,18 +188,18 @@ describe('processWebhookEvents', () => {
 
     await run(templateTap('accepted'), deps)
     expect(state.order.status).toBe('accepted')
-    expect(state.sent.at(-1)).toMatchObject({
+    expect(lastToOwner(state)).toMatchObject({
       to: OWNER,
       message: { kind: 'buttons', buttons: [{ title: 'Lo estoy preparando' }] },
     })
 
     await run(interactiveTap('preparing'), deps)
     expect(state.order.status).toBe('preparing')
-    expect(state.sent.at(-1)?.message).toMatchObject({ buttons: [{ title: 'Ya salió' }] })
+    expect(lastToOwner(state)?.message).toMatchObject({ buttons: [{ title: 'Ya salió' }] })
 
     await run(interactiveTap('on_the_way'), deps)
     expect(state.order.status).toBe('on_the_way')
-    expect(state.sent.at(-1)?.message).toEqual({
+    expect(lastToOwner(state)?.message).toEqual({
       kind: 'text',
       body: 'Listo. Ana López confirma en la app cuando lo reciba.',
     })
@@ -201,7 +211,7 @@ describe('processWebhookEvents', () => {
     expect(state.order.status).toBe('rejected')
     await run(templateTap('accepted'), deps)
     expect(state.order.status).toBe('rejected')
-    expect(state.sent.at(-1)?.message).toEqual({
+    expect(lastToOwner(state)?.message).toEqual({
       kind: 'text',
       body: 'El pedido de Ana López ya está rechazado.',
     })
@@ -212,14 +222,14 @@ describe('processWebhookEvents', () => {
 
     await run(templateTap('accepted'), deps) // old template, tapped again
     expect(state.order.status).toBe('preparing')
-    expect(state.sent.at(-1)?.message).toMatchObject({
+    expect(lastToOwner(state)?.message).toMatchObject({
       body: 'El pedido de Ana López ya está en preparación.',
       buttons: [{ title: 'Ya salió' }],
     })
 
     await run(templateTap('rejected'), deps)
     expect(state.order.status).toBe('preparing')
-    expect(state.sent.at(-1)?.message).toMatchObject({
+    expect(lastToOwner(state)?.message).toMatchObject({
       body: expect.stringContaining('Ya aceptaste el pedido'),
     })
 
@@ -292,6 +302,108 @@ describe('processWebhookEvents', () => {
     expect(deps.markDeliveryFailed).toHaveBeenCalledWith(ORDER_ID, '131026: Message undeliverable')
   })
 
+  it('sends the customer a notice after accepting, with the link to his order', async () => {
+    const { state, deps } = fakeDeps()
+    await run(templateTap('accepted'), deps)
+    expect(toCustomer(state)).toEqual([
+      {
+        to: '526181234567',
+        message: {
+          kind: 'template',
+          name: 'pedido_cliente_aceptado',
+          headerParams: {},
+          bodyParams: { negocio: 'Café de Prueba' },
+          buttonPayloads: [],
+          urlButtonParam: 'tok-de-prueba-0123456789',
+          callbackData: customerCallbackData(ORDER_ID),
+        },
+      },
+    ])
+  })
+
+  it('the customer hears about rejecting, and about leaving or being ready for pickup', async () => {
+    const rejected = fakeDeps()
+    await run(templateTap('rejected'), rejected.deps)
+    expect(toCustomer(rejected.state)[0]?.message).toMatchObject({
+      name: 'pedido_cliente_rechazado',
+    })
+
+    const delivery = fakeDeps()
+    await run(templateTap('accepted'), delivery.deps)
+    await run(interactiveTap('preparing'), delivery.deps)
+    await run(interactiveTap('on_the_way'), delivery.deps)
+    expect(toCustomer(delivery.state).at(-1)?.message).toMatchObject({
+      name: 'pedido_cliente_salio',
+    })
+
+    const pickup = fakeDeps(makeOrder({ mode: 'pickup' }))
+    await run(templateTap('accepted'), pickup.deps)
+    await run(interactiveTap('preparing'), pickup.deps)
+    await run(interactiveTap('on_the_way'), pickup.deps)
+    expect(toCustomer(pickup.state).at(-1)?.message).toMatchObject({
+      name: 'pedido_cliente_listo',
+    })
+  })
+
+  it('preparing, and a repeated tap, send the customer nothing', async () => {
+    const { state, deps } = fakeDeps()
+    await run(templateTap('accepted'), deps)
+    await run(interactiveTap('preparing'), deps)
+    await run(interactiveTap('preparing'), deps)
+    await run(templateTap('accepted'), deps)
+    expect(toCustomer(state)).toHaveLength(1) // only the acceptance
+  })
+
+  it('a failed customer notice leaves the order and the restaurant answer as they were', async () => {
+    const { state, deps } = fakeDeps()
+    vi.mocked(deps.send).mockImplementation(async (to: string, message: OutgoingMessage) => {
+      state.sent.push({ to, message })
+      if (to === '526181234567') return { ok: false as const, error: '132001: template missing' }
+      return { ok: true as const, messageId: 'wamid.out' }
+    })
+    await run(templateTap('accepted'), deps)
+    expect(state.order.status).toBe('accepted')
+    expect(lastToOwner(state)?.message).toMatchObject({
+      buttons: [{ title: 'Lo estoy preparando' }],
+    })
+    expect(deps.markDeliveryFailed).not.toHaveBeenCalled()
+    expect(deps.log).toHaveBeenCalledWith('customer notice failed', expect.anything())
+  })
+
+  it('a customer notice that fails at Meta does not mark the restaurant notice as failed', async () => {
+    const { deps } = fakeDeps()
+    await run(
+      body({
+        statuses: [
+          {
+            id: 'w9',
+            status: 'failed',
+            biz_opaque_callback_data: customerCallbackData(ORDER_ID),
+            errors: [{ code: 131026, title: 'Message undeliverable' }],
+          },
+        ],
+      }),
+      deps,
+    )
+    expect(deps.markDeliveryFailed).not.toHaveBeenCalled()
+    expect(deps.log).toHaveBeenCalledWith('customer notice not delivered', {
+      orderId: ORDER_ID,
+      error: '131026: Message undeliverable',
+    })
+  })
+
+  it('a customer who writes to the number gets no answer', async () => {
+    const { state, deps } = fakeDeps()
+    await run(
+      body({
+        messages: [{ from: '526181234567', id: 'a', type: 'text', text: { body: 'hola' } }],
+      }),
+      deps,
+    )
+    expect(deps.isOwnerNumber).toHaveBeenCalledWith('526181234567')
+    expect(state.sent).toEqual([])
+  })
+
   it('one failing event does not stop the next ones', async () => {
     const { state, deps } = fakeDeps()
     vi.mocked(deps.loadOrder).mockRejectedValueOnce(new Error('db down'))
@@ -310,6 +422,6 @@ describe('processWebhookEvents', () => {
       deps,
     )
     expect(deps.log).toHaveBeenCalled()
-    expect(state.sent.at(-1)?.message).toEqual({ kind: 'text', body: UNATTENDED_REPLY })
+    expect(lastToOwner(state)?.message).toEqual({ kind: 'text', body: UNATTENDED_REPLY })
   })
 })

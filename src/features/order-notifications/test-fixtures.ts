@@ -31,6 +31,8 @@ export function makeOrder(overrides: Partial<OrderForMessage> = {}): OrderForMes
     deliveryReferences: 'Casa azul,\tportón negro',
     paysWith: '200',
     businessWhatsapp: '6189998877',
+    token: 'tok-de-prueba-0123456789',
+    businessName: 'Café de Prueba',
     ...overrides,
   }
 }

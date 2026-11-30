@@ -68,7 +68,10 @@ function toPayload(to: string, message: OutgoingMessage): Record<string, unknown
           name: message.name,
           language: { code: TEMPLATE_LANGUAGE },
           components: [
-            { type: 'header', parameters: named(message.headerParams) },
+            // A template without header variables gets no header component.
+            ...(Object.keys(message.headerParams).length
+              ? [{ type: 'header', parameters: named(message.headerParams) }]
+              : []),
             { type: 'body', parameters: named(message.bodyParams) },
             ...message.buttonPayloads.map((payload, index) => ({
               type: 'button',
@@ -76,6 +79,16 @@ function toPayload(to: string, message: OutgoingMessage): Record<string, unknown
               index: String(index),
               parameters: [{ type: 'payload', payload }],
             })),
+            ...(message.urlButtonParam
+              ? [
+                  {
+                    type: 'button',
+                    sub_type: 'url',
+                    index: String(message.buttonPayloads.length),
+                    parameters: [{ type: 'text', text: message.urlButtonParam }],
+                  },
+                ]
+              : []),
           ],
         },
       }
