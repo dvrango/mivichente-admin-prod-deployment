@@ -65,7 +65,7 @@ CREATE POLICY "business_service_options_update" ON "public"."business_service_op
   USING (public.can_edit_business(business_id))
   WITH CHECK (public.can_edit_business(business_id));
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."business_service_options" TO "anon", "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_service_options" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."business_service_options" TO "postgres", "service_role";
 

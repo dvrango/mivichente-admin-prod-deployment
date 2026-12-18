@@ -14,6 +14,6 @@ CREATE OR REPLACE FUNCTION public.can_edit_business (
   );
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."can_edit_business"(uuid) TO "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."can_edit_business"(uuid) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."can_edit_business"(uuid) IS 'True si el usuario actual puede ESCRIBIR el negocio dado: admin (sin restricción) o reviewer del mismo municipio. Punto único de la regla de autorización de escritura sobre un negocio y sus tablas hijas. No aplica a lectura: leer negocios de otros municipios sí está permitido (ver 20260711120000).';

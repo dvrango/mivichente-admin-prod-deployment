@@ -14,4 +14,4 @@ CREATE OR REPLACE FUNCTION public.slugify (
   );
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."slugify"(text) TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."slugify"(text) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

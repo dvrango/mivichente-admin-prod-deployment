@@ -111,7 +111,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."orders_guard"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."orders_guard"() TO "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."orders_guard"() IS 'Trigger de orders. Al insertar exige estado y aviso pendientes. Al actualizar: lo pedido es inmutable salvo borrar las notas de los platillos, los datos del cliente solo pasan a null, el estado solo avanza por order_status_transition_ok, entregado solo lo pone confirm_order_received, retirado solo lo pone withdraw_order y con el aviso todavía pendiente, un pedido retirado nunca cambia su aviso, y la hora de cada estado y del aviso la pone el trigger.';
 

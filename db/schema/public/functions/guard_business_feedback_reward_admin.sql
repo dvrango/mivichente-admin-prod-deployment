@@ -33,7 +33,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."guard_business_feedback_reward_admin"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."guard_business_feedback_reward_admin"() TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."guard_business_feedback_reward_admin"() IS 'Impide que cualquier identidad de aplicación distinta de admin cambie la configuración de opiniones con descuento. Solo exceptúa postgres para operación de infraestructura.';
 

@@ -47,9 +47,7 @@ CREATE POLICY "anon_insert_business_registrations" ON "public"."business_registr
   TO "anon", "authenticated"
   WITH CHECK (true);
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."business_registrations" TO "anon";
-
-GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_registrations" TO "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_registrations" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."business_registrations" TO "postgres", "service_role";
 
@@ -67,7 +65,9 @@ COMMENT ON COLUMN "public"."business_registrations"."hours_note" IS 'Horario en 
    muestra en el panel para que quien aprueba lo capture en el editor de
    horarios.';
 
-COMMENT ON COLUMN "public"."business_registrations"."photo_paths" IS 'Paths dentro del bucket `registration-photos`, en orden: el primero es la portada. Es staging — al aprobar se copian a `business-photos` y se borran de aquí; al rechazar sólo se borran.';
+COMMENT ON COLUMN "public"."business_registrations"."photo_paths" IS 'Paths dentro del bucket `registration-photos`, en orden: el primero es la
+   portada. Es staging — al aprobar se copian a `business-photos` y se borran de
+   aquí; al rechazar sólo se borran.';
 
 COMMENT ON COLUMN "public"."business_registrations"."social_url" IS 'Facebook o Instagram, un solo campo. Se guarda como lo pegó el dueño y al
    aprobar se manda a businesses.facebook_url o instagram_url según el dominio:

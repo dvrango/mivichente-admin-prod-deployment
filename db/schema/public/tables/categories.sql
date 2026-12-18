@@ -45,8 +45,6 @@ CREATE POLICY "categories_update" ON "public"."categories"
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."categories" TO "anon";
-
-GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."categories" TO "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."categories" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."categories" TO "postgres", "service_role";

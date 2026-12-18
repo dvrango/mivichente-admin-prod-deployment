@@ -37,7 +37,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."withdraw_order"(text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."withdraw_order"(text) TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."withdraw_order"(text) IS '«Cambiar algo» del contador: retira el pedido del token mientras el restaurante no tenga el aviso (pendiente, aviso pendiente y menos de 60 s de creado). Devuelve withdrawn (también si ya estaba retirado) o too_late si el aviso ya salió o la ventana pasó. Errores: order_not_found.';
 

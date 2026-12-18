@@ -32,7 +32,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."confirm_order_received"(text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."confirm_order_received"(text) TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."confirm_order_received"(text) IS 'El cliente confirma «ya lo recibí»: en camino → entregado. Repetirlo sobre un entregado no hace nada. Errores: order_not_found, order_not_on_the_way.';
 

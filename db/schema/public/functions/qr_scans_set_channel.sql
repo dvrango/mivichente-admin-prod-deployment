@@ -13,4 +13,4 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."qr_scans_set_channel"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."qr_scans_set_channel"() TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

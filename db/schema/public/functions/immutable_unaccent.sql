@@ -8,4 +8,4 @@ CREATE OR REPLACE FUNCTION public.immutable_unaccent (
   STRICT
   AS $function$ SELECT unaccent('unaccent', $1) $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."immutable_unaccent"(text) TO "postgres", "service_role";
+GRANT EXECUTE ON FUNCTION "public"."immutable_unaccent"(text) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

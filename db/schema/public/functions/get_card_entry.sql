@@ -21,7 +21,7 @@ CREATE OR REPLACE FUNCTION public.get_card_entry (
   join public.businesses b on b.id = r.business_id
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."get_card_entry"(text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."get_card_entry"(text) TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."get_card_entry"(text) IS 'Entrada de la ruta /t/{token}: si la tarjeta está sin asociar (unlinked) o asociada (linked), el negocio y la mecánica activa (stamp_card, o null si no tiene nada activo y toca mandar a la ficha). Física revocada o token inexistente: sin filas.';
 

@@ -52,7 +52,7 @@ CREATE OR REPLACE FUNCTION public.stamp_card_owner_state (
   where bc.id = p_customer_id
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."stamp_card_owner_state"(uuid) TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."stamp_card_owner_state"(uuid) TO "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."stamp_card_owner_state"(uuid) IS 'Interna. Estado de la tarjeta de sellos de un cliente para el panel del dueño: vuelta abierta (card_id null si no hay), si está llena si ya recibió algún sello hoy y si el límite diario aplica (negocio real). No revisa permisos.';
 

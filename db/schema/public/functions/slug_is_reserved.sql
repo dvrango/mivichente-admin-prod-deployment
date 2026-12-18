@@ -24,4 +24,4 @@ CREATE OR REPLACE FUNCTION public.slug_is_reserved (
   ]);
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."slug_is_reserved"(text) TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."slug_is_reserved"(text) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

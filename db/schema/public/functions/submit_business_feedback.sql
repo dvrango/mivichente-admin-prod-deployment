@@ -73,7 +73,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."submit_business_feedback"(text, text, integer, text, text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."submit_business_feedback"(text, text, integer, text, text) TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."submit_business_feedback"(text, text, integer, text, text) IS 'Guarda una opinión y crea su descuento; devuelve el token del descuento. Uno por device y negocio: si ya existe, error already_submitted sin guardar otra opinión ni devolver el token existente. Error feedback_not_accepted si el negocio no está activo o no tiene el interruptor prendido.';
 

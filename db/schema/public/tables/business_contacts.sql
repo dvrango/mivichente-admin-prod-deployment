@@ -28,7 +28,7 @@ CREATE POLICY "anyone can log a contact" ON "public"."business_contacts"
   TO "anon", "authenticated"
   WITH CHECK (true);
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."business_contacts" TO "anon", "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_contacts" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."business_contacts" TO "postgres", "service_role";
 

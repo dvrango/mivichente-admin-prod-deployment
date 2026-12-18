@@ -166,9 +166,7 @@ CREATE POLICY "businesses_update" ON "public"."businesses"
   USING ((public.is_admin() OR (municipio = public.user_municipio())))
   WITH CHECK ((public.is_admin() OR (municipio = public.user_municipio())));
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."businesses" TO "anon";
-
-GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."businesses" TO "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."businesses" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."businesses" TO "postgres", "service_role";
 

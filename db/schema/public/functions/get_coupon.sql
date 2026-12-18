@@ -36,7 +36,7 @@ CREATE OR REPLACE FUNCTION public.get_coupon (
   where c.token = p_token
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."get_coupon"(text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."get_coupon"(text) TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."get_coupon"(text) IS 'Estado de un cupón por su token: valid / used / expired, más el negocio, el beneficio, el último día válido (valid_until, hora de Durango) y la hora del servidor. Sin token válido no devuelve filas.';
 

@@ -33,7 +33,7 @@ CREATE POLICY "anyone can log a qr scan" ON "public"."qr_scans"
   TO "anon", "authenticated"
   WITH CHECK (true);
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."qr_scans" TO "anon", "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."qr_scans" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."qr_scans" TO "postgres", "service_role";
 

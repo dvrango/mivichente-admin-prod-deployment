@@ -31,7 +31,7 @@ CREATE OR REPLACE FUNCTION public.get_order (
    where o.token = p_token;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."get_order"(text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."get_order"(text) TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."get_order"(text) IS 'El pedido del token, sin datos del cliente (nombre, teléfono, ubicación): quien tiene el token ya los conoce, y un token filtrado expone menos. Incluye el folio, que es público. Token inexistente: sin filas.';
 

@@ -168,9 +168,10 @@ refresh_token_reuse_interval = 10
 # filas ilimitadas en auth.users y profiles y disparar correos de confirmación a
 # costa del proyecto.
 #
-# Ojo: esto gobierna el entorno local. Lo que rige en producción es el toggle del
-# dashboard (Authentication → Providers → Email), y se comprueba con
-# `GET /auth/v1/settings`, que debe devolver `disable_signup: true`.
+# Ojo: esto gobierna el entorno local. Lo que rige en producción es el ajuste del
+# dashboard que permite registros nuevos, no el que apaga el proveedor Email: ese
+# dejaría a todos sin login. Se comprueba con `GET /auth/v1/settings`, que debe
+# devolver `disable_signup: true` y `external.email: true`.
 #
 # No es lo que protege los permisos: de eso se encarga el rol `pending` de
 # `20260911120000_lock_down_authenticated_access`. Esto sólo cierra la puerta.
@@ -208,11 +209,11 @@ web3 = 30
 # secret = ""
 
 [auth.email]
-# Allow/disallow new user signups via email to your project.
-# Apagado junto con [auth].enable_signup — ver la nota de allá arriba. Email es
-# el único proveedor habilitado, así que dejar éste en true reabriría el registro
-# entero aunque el de arriba diga false.
-enable_signup = false
+# Despite its name, this is the switch of the whole email provider
+# (GOTRUE_EXTERNAL_EMAIL_ENABLED): with false, nobody can log in with email and password
+# either ("Email logins are disabled"). Signups stay closed because of
+# [auth].enable_signup = false above (GOTRUE_DISABLE_SIGNUP), which wins over this one.
+enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true

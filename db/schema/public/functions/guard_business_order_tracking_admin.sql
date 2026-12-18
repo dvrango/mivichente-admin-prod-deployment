@@ -19,7 +19,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."guard_business_order_tracking_admin"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."guard_business_order_tracking_admin"() TO "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."guard_business_order_tracking_admin"() IS 'Impide que cualquier identidad de aplicación distinta de admin encienda o apague el pedido con estados. Solo exceptúa postgres para operación de infraestructura.';
 

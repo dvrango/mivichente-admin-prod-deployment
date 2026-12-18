@@ -40,7 +40,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."get_or_create_stamp_card"(text, text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."get_or_create_stamp_card"(text, text) TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."get_or_create_stamp_card"(text, text) IS 'Crea la tarjeta de sellos de un celular en un negocio y devuelve su token. Error stamp_card_not_available si el negocio no está activo o no tiene el programa prendido; already_has_card si ese celular ya tiene una (no devuelve el token existente).';
 

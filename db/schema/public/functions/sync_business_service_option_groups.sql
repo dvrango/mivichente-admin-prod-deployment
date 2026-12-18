@@ -282,6 +282,6 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."sync_business_service_option_groups"(uuid, jsonb) TO "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."sync_business_service_option_groups"(uuid, jsonb) TO "anon", "authenticated", "postgres", "service_role";
 
 REVOKE ALL ON FUNCTION "public"."sync_business_service_option_groups"(uuid, jsonb) FROM PUBLIC;

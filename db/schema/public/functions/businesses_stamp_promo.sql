@@ -22,6 +22,6 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."businesses_stamp_promo"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."businesses_stamp_promo"() TO "postgres", "service_role";
 
 REVOKE ALL ON FUNCTION "public"."businesses_stamp_promo"() FROM PUBLIC;

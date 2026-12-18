@@ -19,6 +19,6 @@ CREATE POLICY "business_slug_history_public_read" ON "public"."business_slug_his
   TO "anon", "authenticated"
   USING (true);
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."business_slug_history" TO "anon", "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_slug_history" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."business_slug_history" TO "postgres", "service_role";

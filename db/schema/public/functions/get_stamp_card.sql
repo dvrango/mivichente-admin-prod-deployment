@@ -52,7 +52,7 @@ CREATE OR REPLACE FUNCTION public.get_stamp_card (
   where r.linked
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."get_stamp_card"(text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."get_stamp_card"(text) TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."get_stamp_card"(text) IS 'Estado de una tarjeta de sellos por el token de la digital o de una física asociada y vigente: negocio, si el programa sigue prendido, premio y sellos de la vuelta abierta, si está llena, último sello y último canje. Sin token válido no devuelve filas.';
 

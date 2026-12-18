@@ -15,7 +15,7 @@ CREATE OR REPLACE FUNCTION public.owner_businesses()
   order by b.name;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."owner_businesses"() TO "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."owner_businesses"() TO "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."owner_businesses"() IS 'Negocios de la cuenta actual si es owner. Vacío para cualquier otro rol.';
 

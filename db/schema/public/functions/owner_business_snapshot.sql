@@ -135,7 +135,7 @@ CREATE OR REPLACE FUNCTION public.owner_business_snapshot (
     and public.is_owner_of(b.id);
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."owner_business_snapshot"(uuid) TO "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."owner_business_snapshot"(uuid) TO "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."owner_business_snapshot"(uuid) IS 'Ficha de un negocio para el panel del dueño: datos públicos (incluye accepts_orders, stamp_card_active y stamp_card_pending_rewards), horarios, fotos, servicios publicados con su foto y las 50 opiniones más recientes con el total. Null si la cuenta no es owner o el negocio no está ligado a ella.';
 

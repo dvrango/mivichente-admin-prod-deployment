@@ -37,4 +37,4 @@ CREATE OR REPLACE FUNCTION public.businesses_open_now()
   order by b.name;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."businesses_open_now"() TO "anon", "authenticated", "postgres", "service_role";
+GRANT EXECUTE ON FUNCTION "public"."businesses_open_now"() TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

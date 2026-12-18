@@ -11,7 +11,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."discard_demo_telemetry"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."discard_demo_telemetry"() TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."discard_demo_telemetry"() IS 'Descarta (return null) los inserts de telemetría de un negocio demo: search_result_taps, qr_scans, business_contacts y order_funnel_events.';
 

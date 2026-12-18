@@ -18,6 +18,6 @@ CREATE POLICY "Public read access" ON "public"."bus_schedules"
   TO PUBLIC
   USING (true);
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."bus_schedules" TO "anon", "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."bus_schedules" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."bus_schedules" TO "postgres", "service_role";
