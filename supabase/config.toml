@@ -168,9 +168,10 @@ refresh_token_reuse_interval = 10
 # filas ilimitadas en auth.users y profiles y disparar correos de confirmación a
 # costa del proyecto.
 #
-# Ojo: esto gobierna el entorno local. Lo que rige en producción es el toggle del
-# dashboard (Authentication → Providers → Email), y se comprueba con
-# `GET /auth/v1/settings`, que debe devolver `disable_signup: true`.
+# Ojo: esto gobierna el entorno local. Lo que rige en producción es el ajuste del
+# dashboard que permite registros nuevos, no el que apaga el proveedor Email: ese
+# dejaría a todos sin login. Se comprueba con `GET /auth/v1/settings`, que debe
+# devolver `disable_signup: true` y `external.email: true`.
 #
 # No es lo que protege los permisos: de eso se encarga el rol `pending` de
 # `20260911120000_lock_down_authenticated_access`. Esto sólo cierra la puerta.
