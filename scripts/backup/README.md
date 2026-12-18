@@ -89,25 +89,26 @@ ssh minipc '~/vichente-backup/bin/refresh-local.sh --fecha 2026-10-10'
 ssh minipc 'journalctl -u vichente-refresh-local.service -n 20'    # qué pasó
 ```
 
-**Qué copia** (lista `COPIADAS` del script): `categories`, `businesses`, `business_categories`, `business_hours`, `business_photos`, `business_slug_history`, `business_services`, `business_service_variants`, `business_service_option_groups`, `business_service_options`, `bus_schedules`.
+**Qué copia** (lista `COPIED` del script): `categories`, `businesses`, `business_categories`, `business_hours`, `business_photos`, `business_slug_history`, `business_services`, `business_service_variants`, `business_service_option_groups`, `business_service_options`, `bus_schedules`.
 
-**Qué no copia** (lista `EXCLUIDAS`):
+**Qué no copia** (lista `EXCLUDED`):
 
 - Telemetría: `search_events`, `search_result_taps`, `qr_scans`, `business_contacts`, `order_funnel_events`, `excluded_devices`. Es voluminosa, personal y no hace falta para probar.
 - `profiles`, `auth` y `storage`: las cuentas locales (`admin@dvranlabs.com` y los reviewers de prueba) quedan intactas. Los `created_by`/`updated_by` de prod apuntan a perfiles que no existen en local; el log dice cuántos. En la tabla y la ficha de negocios del admin local, el autor sale vacío o como desconocido. Es cosmético.
 - Datos personales que no hacen falta para probar: `business_owner_contacts`, `business_registrations`, `business_reports`, `business_feedback`, `coupons` (opiniones privadas y sus descuentos) y `missing_business_reports` (avisos de negocio faltante: la nota libre puede traer nombres o teléfonos).
 - `business_owners`: liga las cuentas `owner` con sus negocios y apunta a `profiles`, que no se copia. Para probar el panel de dueños en local, ligar la cuenta de prueba con un `insert` después de la copia.
 - Tarjeta de sellos: `business_customers`, `stamp_cards`, `stamp_card_stamps` y `physical_cards`. Son clientes reales de cada negocio: `device_id`, el token de su QR y qué cuenta selló o canjeó. En local se generan probando el flujo.
+- Pedidos: `orders` trae nombre, teléfono y ubicación de clientes reales, y `order_retention_runs` es el registro de la limpieza de esos datos en prod. En local los pedidos se generan probando el flujo, y la limpieza local lleva su propio registro.
 - `_backup_businesses_fase1`: tabla suelta de local, borrada el 2026-10-28. Sigue en la lista por si una DB local vieja todavía la trae.
 
-**Cómo carga:** baja `db/<hoy>/data.sql.gz`, toma solo los `COPY "public".<tabla>` de la lista y, en **una sola transacción**, hace `truncate … cascade` de esas tablas y las recarga. No toca el schema: lo siguen mandando las migraciones del repo, así que las migraciones locales que todavía no están en prod siguen aplicadas. Los conteos por tabla se comparan contra el dump **dentro** de esa transacción: si algo falla o no cuadra, se revierte y la DB local queda como estaba. Antes de truncar, el script calcula qué tablas alcanzaría el `cascade` y falla si aparece una que no esté en `COPIADAS` ni en `SE_VACIAN` (y siempre si aparece `profiles`), así una FK nueva no vacía nada en silencio.
+**Cómo carga:** baja `db/<hoy>/data.sql.gz`, toma solo los `COPY "public".<tabla>` de la lista y, en **una sola transacción**, hace `truncate … cascade` de esas tablas y las recarga. No toca el schema: lo siguen mandando las migraciones del repo, así que las migraciones locales que todavía no están en prod siguen aplicadas. Los conteos por tabla se comparan contra el dump **dentro** de esa transacción: si algo falla o no cuadra, se revierte y la DB local queda como estaba. Antes de truncar, el script calcula qué tablas alcanzaría el `cascade` y falla si aparece una que no esté en `COPIED` ni en `EMPTIED` (y siempre si aparece `profiles`), así una FK nueva no vacía nada en silencio.
 
 Lo que hay que saber antes de usar la DB local:
 
-- **El `truncate … cascade` vacía también las tablas que apuntan a negocios**: `search_result_taps`, `business_contacts`, `order_funnel_events`, `qr_scans`, `business_reports`, `business_registrations`, `business_owner_contacts`, `business_feedback`, `coupons`, `business_owners`, `business_customers`, `stamp_cards`, `stamp_card_stamps` y `physical_cards`. Lo que una prueba haya escrito ahí se pierde en la siguiente copia. `search_events` no tiene FK a negocios y se conserva.
+- **El `truncate … cascade` vacía también las tablas que apuntan a negocios**: `search_result_taps`, `business_contacts`, `order_funnel_events`, `qr_scans`, `business_reports`, `business_registrations`, `business_owner_contacts`, `business_feedback`, `coupons`, `business_owners`, `business_customers`, `stamp_cards`, `stamp_card_stamps`, `physical_cards` y `orders`. Lo que una prueba haya escrito ahí se pierde en la siguiente copia. `search_events` no tiene FK a negocios y se conserva.
 - **Las funciones de métricas del admin** (`admin_weekly_metrics`, `admin_top_zero_result_queries`) no tienen telemetría que leer. Quien las pruebe siembra sus propios eventos.
 - **Las fotos se ven:** `photo_url` y `business_photos.url` guardan la URL absoluta del Storage público de prod, así que en local se cargan desde ahí. Bajar una imagen pública no escribe telemetría.
-- **Una tabla nueva de catálogo no entra sola.** Si aparece en `public` una tabla que no está en `COPIADAS` ni en `EXCLUIDAS`, la copia corre igual pero avisa en Discord. Hay que agregarla a una de las dos listas.
+- **Una tabla nueva de catálogo no entra sola.** Si aparece en `public` una tabla que no está en `COPIED` ni en `EXCLUDED`, la copia corre igual pero avisa en Discord. Hay que agregarla a una de las dos listas.
 
 **Pausarla** (por ejemplo, durante una prueba de migración que dura varios días):
 
@@ -243,7 +244,7 @@ Instala dependencias, enlaza el proyecto de Supabase y registra el timer. Pide s
 
 Lo único manual es el archivo de secretos, abajo.
 
-**Por qué corre en el minipc y no en la Mac:** `supabase db dump` ejecuta `pg_dump` dentro de un contenedor, así que necesita Docker — que está en el minipc, no en la Mac. Además el minipc está siempre encendido, tiene 52 GB libres y corre Postgres 17.6, la misma versión que producción, lo que hace fiel la verificación de restores.
+**Por qué corre en el minipc y no en la Mac:** `supabase db dump` ejecuta `pg_dump` dentro de un contenedor, así que necesita Docker — que está en el minipc, no en la Mac. Además el minipc está siempre encendido, tiene 52 GB libres y corre Postgres 17, la misma versión mayor que producción, lo que hace fiel la verificación de restores.
 
 ### Secretos
 
@@ -275,7 +276,7 @@ Supabase Pro ($25/mes) trae backups diarios administrados y elimina toda esta ma
 | 401 / `Unauthorized` en el dump                               | `SUPABASE_ACCESS_TOKEN` vencido o revocado                                                                                                                                                                                           |
 | `SignatureDoesNotMatch`                                       | Llaves de R2 o de S3 de Supabase mal copiadas                                                                                                                                                                                        |
 | `403 AccessDenied` en `CreateBucket`                          | Falta `RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true`. El token de R2 es Object Read & Write sobre un bucket y no puede crear buckets; rclone verifica el destino antes de escribir. Solo aparece cuando `--backup-dir` tiene algo que mover |
-| `Cannot connect to the Docker daemon`                         | Docker caído. El dump lo corre dentro de un contenedor: `sudo systemctl start docker`                                                                                                                                                |
+| `Cannot connect to the Docker daemon`                         | Docker caído. El dump lo corre dentro de un contenedor, en el Docker sin root de `dvrango`: `systemctl --user start docker`                                                                                                          |
 | La primera corrida tarda muchísimo                            | Está bajando la imagen de postgres (~1 GB). Pasa una sola vez                                                                                                                                                                        |
 | `psql: command not found` al verificar                        | Falta `postgresql-client-17`, o no está en el `PATH` del service                                                                                                                                                                     |
 | El dump trae 0 negocios                                       | El script aborta solo y notifica: no sube un backup vacío encima de los buenos                                                                                                                                                       |
@@ -284,4 +285,4 @@ Supabase Pro ($25/mes) trae backups diarios administrados y elimina toda esta ma
 | No llegó el heartbeat del domingo                             | El timer dejó de correr — `systemctl list-timers` y `journalctl`                                                                                                                                                                     |
 | Copia a la DB local: "No hay `db/<hoy>/data.sql.gz`"          | El backup de hoy falló o todavía no corre. La copia no carga uno viejo a propósito; arreglar el backup y correr `npm run db:refresh:local`                                                                                           |
 | Copia a la DB local: conteos que no cuadran o error de `COPY` | Una migración local borró o renombró una columna que prod todavía tiene. La transacción se revirtió; esperar al `db:push` o pausar la copia                                                                                          |
-| Copia a la DB local: "El truncate vaciaría `<tabla>`"         | Una migración agregó una FK a una tabla copiada. No se truncó nada. Si esa tabla puede vaciarse en cada copia, agregarla a `SE_VACIAN`; si no, decidir antes de reanudar                                                             |
+| Copia a la DB local: "El truncate vaciaría `<tabla>`"         | Una migración agregó una FK a una tabla copiada. No se truncó nada. Si esa tabla puede vaciarse en cada copia, agregarla a `EMPTIED`; si no, decidir antes de reanudar                                                               |
