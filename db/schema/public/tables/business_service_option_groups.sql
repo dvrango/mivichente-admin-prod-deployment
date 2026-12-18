@@ -70,7 +70,7 @@ CREATE POLICY "business_service_option_groups_update" ON "public"."business_serv
   USING (public.can_edit_business(business_id))
   WITH CHECK (public.can_edit_business(business_id));
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."business_service_option_groups" TO "anon", "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_service_option_groups" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."business_service_option_groups" TO "postgres", "service_role";
 

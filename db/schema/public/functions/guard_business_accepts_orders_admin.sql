@@ -19,7 +19,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."guard_business_accepts_orders_admin"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."guard_business_accepts_orders_admin"() TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."guard_business_accepts_orders_admin"() IS 'Impide que cualquier identidad de aplicación distinta de admin active o desactive pedidos. Solo exceptúa postgres para operación de infraestructura.';
 

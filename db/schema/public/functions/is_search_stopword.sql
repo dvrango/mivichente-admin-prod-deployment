@@ -11,4 +11,4 @@ CREATE OR REPLACE FUNCTION public.is_search_stopword (
   ]);
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."is_search_stopword"(text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."is_search_stopword"(text) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

@@ -73,7 +73,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."owner_redeem_stamp_card"(uuid) TO "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."owner_redeem_stamp_card"(uuid) TO "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."owner_redeem_stamp_card"(uuid) IS 'Canjea el premio de una vuelta llena de un negocio del dueño, una sola vez, y abre la vuelta siguiente si el programa sigue prendido. Errores: not_a_card, not_your_business, already_redeemed, card_not_full. Devuelve el estado de la tarjeta después del canje.';
 

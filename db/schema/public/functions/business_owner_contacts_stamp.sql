@@ -10,4 +10,4 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."business_owner_contacts_stamp"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."business_owner_contacts_stamp"() TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

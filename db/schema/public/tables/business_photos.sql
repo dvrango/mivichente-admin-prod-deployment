@@ -47,8 +47,6 @@ CREATE POLICY "business_photos_update" ON "public"."business_photos"
   USING (public.can_edit_business(business_id))
   WITH CHECK (public.can_edit_business(business_id));
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."business_photos" TO "anon";
-
-GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_photos" TO "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_photos" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."business_photos" TO "postgres", "service_role";

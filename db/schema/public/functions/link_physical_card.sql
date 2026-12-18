@@ -89,7 +89,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."link_physical_card"(text, text, text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."link_physical_card"(text, text, text) TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."link_physical_card"(text, text, text) IS 'Asocia una tarjeta física sin asociar al cliente que la escanea y regresa el token de su digital. Con p_customer_token la asocia a ese cliente (mismo negocio) y revoca su física anterior; sin él crea el cliente para ese celular. Errores: not_a_card, card_not_available, invalid_customer_token, wrong_business, card_already_linked, already_has_card, invalid_device_id.';
 

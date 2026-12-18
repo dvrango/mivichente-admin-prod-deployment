@@ -30,7 +30,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."admin_create_physical_cards"(uuid, integer) TO "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."admin_create_physical_cards"(uuid, integer) TO "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."admin_create_physical_cards"(uuid, integer) IS 'Solo admin. Genera p_count (1 a 100) tarjetas físicas sin asociar para un negocio y regresa sus tokens para el PDF de impresión. Las de una llamada comparten created_at: eso identifica la hoja.';
 

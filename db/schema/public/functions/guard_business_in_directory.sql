@@ -28,7 +28,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."guard_business_in_directory"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."guard_business_in_directory"() TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."guard_business_in_directory"() IS 'Lets only admin (or postgres) change businesses.in_directory, and turns it off when a business is created in or moved to Durango.';
 

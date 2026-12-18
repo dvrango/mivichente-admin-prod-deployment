@@ -24,4 +24,4 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."set_services_label"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."set_services_label"() TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

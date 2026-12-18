@@ -39,7 +39,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."owner_get_stamp_card"(text) TO "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."owner_get_stamp_card"(text) TO "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."owner_get_stamp_card"(text) IS 'Tarjeta de sellos por el token de la digital o de la física, para el panel del dueño. Errores: not_a_card (token inexistente o física revocada), not_your_business, card_not_linked (física de su negocio sin asociar). Devuelve la vuelta abierta (card_id null si no hay), si está llena y si ya recibió un sello hoy y si aplica el límite diario.';
 

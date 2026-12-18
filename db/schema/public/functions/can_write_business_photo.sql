@@ -18,6 +18,6 @@ CREATE OR REPLACE FUNCTION public.can_write_business_photo (
   end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."can_write_business_photo"(text) TO "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."can_write_business_photo"(text) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."can_write_business_photo"(text) IS 'True si la cuenta actual puede escribir el objeto dado del bucket business-photos. Si el path cuelga de una carpeta con id de negocio, aplica can_edit_business(); si está en la raíz (form de escritorio, que sube antes de crear el negocio), basta con ser staff.';

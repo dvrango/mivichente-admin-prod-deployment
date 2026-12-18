@@ -41,9 +41,7 @@ CREATE POLICY "business_hours_select_auth" ON "public"."business_hours"
   TO "authenticated"
   USING (public.is_staff());
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."business_hours" TO "anon";
-
-GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_hours" TO "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_hours" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."business_hours" TO "postgres", "service_role";
 

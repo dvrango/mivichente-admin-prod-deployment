@@ -99,7 +99,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."owner_add_stamp"(text, uuid) TO "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."owner_add_stamp"(text, uuid) TO "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."owner_add_stamp"(text, uuid) IS 'Sella solo tarjetas propias. Límite diario por cliente (America/Mexico_City) salvo negocio demo actual. UUID opcional identifica el sello y deduplica reintentos del mismo dueño y cliente. No permite sobrellenar. invalid_stamp_operation rechaza un UUID ajeno.';
 

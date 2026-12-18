@@ -19,7 +19,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."guard_business_is_demo_admin"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."guard_business_is_demo_admin"() TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."guard_business_is_demo_admin"() IS 'Impide que cualquier identidad de aplicación distinta de admin marque o desmarque un negocio demo. Solo exceptúa postgres para operación de infraestructura.';
 

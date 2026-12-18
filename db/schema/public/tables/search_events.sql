@@ -15,6 +15,6 @@ CREATE POLICY "anyone can log a search event" ON "public"."search_events"
   TO "anon", "authenticated"
   WITH CHECK (true);
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."search_events" TO "anon", "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."search_events" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."search_events" TO "postgres", "service_role";

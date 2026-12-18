@@ -26,7 +26,7 @@ CREATE OR REPLACE FUNCTION public.resolve_customer_token (
    limit 1
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."resolve_customer_token"(text) TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."resolve_customer_token"(text) TO "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."resolve_customer_token"(text) IS 'Interna. Del token de una tarjeta digital o física al cliente y su negocio. linked = false para una física sin asociar. Física revocada o token inexistente: sin filas. Es la única definición de qué token lleva a qué cliente.';
 

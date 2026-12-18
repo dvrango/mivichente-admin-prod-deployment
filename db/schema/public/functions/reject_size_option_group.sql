@@ -25,4 +25,4 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."reject_size_option_group"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."reject_size_option_group"() TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

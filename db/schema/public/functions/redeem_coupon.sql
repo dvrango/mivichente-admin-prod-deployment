@@ -28,7 +28,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."redeem_coupon"(text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."redeem_coupon"(text) TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."redeem_coupon"(text) IS 'Marca usado el cupón del token, una sola vez y solo si no ha vencido. Devuelve el estado después del intento (misma forma que get_coupon).';
 

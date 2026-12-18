@@ -40,7 +40,7 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."stamp_card_open_card"(uuid) TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."stamp_card_open_card"(uuid) TO "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."stamp_card_open_card"(uuid) IS 'Interna. Devuelve la vuelta abierta del cliente; si no tiene y el programa del negocio está prendido, la abre con la configuración vigente. Null si no hay y no se puede abrir.';
 

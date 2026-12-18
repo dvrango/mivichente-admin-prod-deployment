@@ -13,6 +13,6 @@ CREATE OR REPLACE FUNCTION public.qr_scan_is_bot (
   )
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."qr_scan_is_bot"(text) TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."qr_scan_is_bot"(text) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."qr_scan_is_bot"(text) IS 'True si el user-agent es de un crawler o generador de vistas previas (WhatsApp, Facebook, buscadores). El trigger de qr_scans les asigna channel = bot.';

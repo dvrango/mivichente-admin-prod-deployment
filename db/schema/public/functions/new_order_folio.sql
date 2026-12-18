@@ -9,6 +9,6 @@ CREATE OR REPLACE FUNCTION public.new_order_folio()
     from generate_series(1, 4) as g
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."new_order_folio"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."new_order_folio"() TO "anon", "authenticated", "postgres", "service_role";
 
 REVOKE ALL ON FUNCTION "public"."new_order_folio"() FROM PUBLIC;

@@ -1,6 +1,8 @@
 import type { Tables } from '@/lib/database.types'
 
-export type Business = Tables<'businesses'>
+// `is_food` is a computed column: the generated `Row` lists it, but no query returns it
+// unless it is selected by name, and `search_businesses` never does.
+export type Business = Omit<Tables<'businesses'>, 'is_food'>
 
 // Contacto interno del dueño. Vive en `business_owner_contacts`, fuera de
 // `businesses`, porque esa tabla la lee anon (tarea yekdqmi27).

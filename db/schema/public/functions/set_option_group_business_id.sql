@@ -17,4 +17,4 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."set_option_group_business_id"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."set_option_group_business_id"() TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

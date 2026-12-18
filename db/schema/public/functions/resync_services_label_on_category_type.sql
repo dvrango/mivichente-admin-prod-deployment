@@ -16,4 +16,4 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."resync_services_label_on_category_type"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."resync_services_label_on_category_type"() TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

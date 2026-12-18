@@ -20,4 +20,4 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."businesses_record_old_slug"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."businesses_record_old_slug"() TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

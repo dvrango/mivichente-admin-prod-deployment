@@ -17,7 +17,7 @@ CREATE OR REPLACE FUNCTION public.is_owner_of (
   );
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."is_owner_of"(uuid) TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."is_owner_of"(uuid) TO "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."is_owner_of"(uuid) IS 'True si la cuenta actual tiene rol owner y el negocio está ligado a ella en business_owners. Punto único de la regla de lectura del panel del dueño.';
 

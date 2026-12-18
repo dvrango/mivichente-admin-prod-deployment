@@ -46,4 +46,4 @@ CREATE OR REPLACE FUNCTION public.suggest_categories (
   order by c.name;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."suggest_categories"(text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."suggest_categories"(text) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

@@ -11,4 +11,4 @@ begin
 end;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."handle_new_user"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."handle_new_user"() TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

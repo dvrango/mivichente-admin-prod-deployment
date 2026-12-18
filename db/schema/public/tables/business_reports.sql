@@ -29,6 +29,6 @@ CREATE POLICY "business_reports_select_auth" ON "public"."business_reports"
   TO "authenticated"
   USING (public.is_staff());
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."business_reports" TO "anon", "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."business_reports" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."business_reports" TO "postgres", "service_role";

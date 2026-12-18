@@ -268,7 +268,7 @@ $function$;
 
 GRANT EXECUTE
   ON FUNCTION "public"."create_order"(uuid, jsonb, text, text, text, integer, double precision, double precision, text, text, text)
-  TO "anon", "authenticated", "postgres";
+  TO "anon", "authenticated", "postgres", "service_role";
 
 COMMENT ON FUNCTION "public"."create_order"(uuid, jsonb, text, text, text, integer, double precision, double precision, text, text, text) IS 'Crea un pedido del flujo con estados y devuelve su token. p_items: [{service_id, variant_id?, option_ids?, quantity, note?}]. Los precios salen del menú vigente; price_changed si el total no es p_expected_total_cents. Errores (mensaje): orders_not_available, business_without_whatsapp, delivery_not_available, item_not_available, item_without_price, item_options_invalid, price_changed (P0001); invalid_mode, invalid_customer_name, invalid_customer_phone, invalid_pays_with, invalid_location, location_required, invalid_items (22023).';
 

@@ -53,4 +53,4 @@ CREATE OR REPLACE FUNCTION public.business_term_score (
   ), 0);
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."business_term_score"(public.businesses, text) TO "anon", "authenticated", "postgres";
+GRANT EXECUTE ON FUNCTION "public"."business_term_score"(public.businesses, text) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

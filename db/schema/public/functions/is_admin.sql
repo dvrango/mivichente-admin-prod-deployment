@@ -11,4 +11,4 @@ CREATE OR REPLACE FUNCTION public.is_admin()
   );
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."is_admin"() TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."is_admin"() TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

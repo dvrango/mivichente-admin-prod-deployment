@@ -21,6 +21,6 @@ CREATE POLICY "anyone can log a search result tap" ON "public"."search_result_ta
   TO "anon", "authenticated"
   WITH CHECK (true);
 
-GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE "public"."search_result_taps" TO "anon", "authenticated";
+GRANT DELETE, INSERT, MAINTAIN, SELECT, UPDATE ON TABLE "public"."search_result_taps" TO "anon", "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."search_result_taps" TO "postgres", "service_role";

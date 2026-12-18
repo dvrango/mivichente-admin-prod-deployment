@@ -22,4 +22,4 @@ CREATE OR REPLACE FUNCTION public.qr_scan_channel_from_src (
   end
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."qr_scan_channel_from_src"(text) TO "postgres";
+GRANT EXECUTE ON FUNCTION "public"."qr_scan_channel_from_src"(text) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";

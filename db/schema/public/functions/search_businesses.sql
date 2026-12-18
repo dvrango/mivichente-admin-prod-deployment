@@ -43,4 +43,4 @@ CREATE OR REPLACE FUNCTION public.search_businesses (
   limit 50;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."search_businesses"(text) TO "anon", "authenticated", "postgres", "service_role";
+GRANT EXECUTE ON FUNCTION "public"."search_businesses"(text) TO PUBLIC, "anon", "authenticated", "postgres", "service_role";
