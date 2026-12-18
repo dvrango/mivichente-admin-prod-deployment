@@ -52,7 +52,11 @@ drop_test_db() {
 
 # --- Cleanup ---------------------------------------------------------------
 
-WORK_DIR="$(mktemp -d)"
+# The downloaded dump lives here in plain text. The fixed prefix lets the next run remove
+# what a hard stop (kill -9, power loss) left behind.
+WORK_DIR_PREFIX="${TMPDIR:-/tmp}/vichente-restore-check"
+rm -rf "$WORK_DIR_PREFIX".*
+WORK_DIR="$(mktemp -d "$WORK_DIR_PREFIX.XXXXXX")"
 TEST_DB_CREATED=0
 
 cleanup() {
@@ -60,9 +64,12 @@ cleanup() {
   # A second signal, or a closed terminal, must not cut the cleanup short.
   trap '' INT TERM HUP PIPE
   trap - EXIT
-  rm -rf "$WORK_DIR"
   if [ "$TEST_DB_CREATED" = 1 ] && ! drop_test_db; then
     echo "✗ No se pudo borrar $TEST_DB en $PG_HOST:$PG_PORT. Tiene datos reales de clientes: hay que borrarla a mano." >&2
+    [ "$status" -ne 0 ] || status=1
+  fi
+  if ! rm -rf "$WORK_DIR"; then
+    echo "✗ No se pudo borrar $WORK_DIR. Tiene el respaldo con datos reales de clientes: hay que borrarlo a mano." >&2
     [ "$status" -ne 0 ] || status=1
   fi
   exit "$status"
@@ -73,6 +80,9 @@ trap 'exit 143' TERM
 trap 'exit 129' HUP
 # When the ssh connection drops there is no HUP: the next write fails with PIPE.
 trap 'exit 141' PIPE
+
+# First thing, before anything else can fail: remove what a hard stop left behind.
+drop_test_db
 
 log() { printf '%s  %s\n' "$(date +%H:%M:%S)" "$*"; }
 
@@ -114,10 +124,9 @@ gzip -d "$WORK_DIR"/*.sql.gz
 
 # --- Clean test database ---------------------------------------------------
 
-log "Recreando la base de prueba $TEST_DB …"
+log "Creando la base de prueba $TEST_DB …"
 # Set before creating it: a signal between the two statements must still drop it.
 TEST_DB_CREATED=1
-drop_test_db
 "${PSQL_BASE[@]}" -d postgres -c "create database \"$TEST_DB\";"
 
 PSQL_TEST=("${PSQL_BASE[@]}" -d "$TEST_DB")
@@ -188,7 +197,15 @@ sed "s/^SELECT pg_catalog.set_config('search_path', '', false);/SELECT pg_catalo
 # table order does not matter and the references to auth.users do not break it.
 # The COPYs of `auth.*` and `storage.*` fail here on purpose: those tables belong to the
 # platform and are not recreated in the test database.
-{ echo "set session_replication_role = replica;"; cat "$WORK_DIR/data-local.sql"; } \
+#
+# Server logging is off for this session: on a failed COPY, Postgres writes part of the row
+# to its log, and the local stack keeps that log after the database is gone.
+{
+  echo "set log_min_messages = panic;"
+  echo "set log_min_error_statement = panic;"
+  echo "set session_replication_role = replica;"
+  cat "$WORK_DIR/data-local.sql"
+} \
   | "${PSQL_TEST[@]}" -v ON_ERROR_STOP=0 >/dev/null 2>"$WORK_DIR/data.err" || true
 
 # --- Verify ----------------------------------------------------------------
