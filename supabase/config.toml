@@ -208,11 +208,11 @@ web3 = 30
 # secret = ""
 
 [auth.email]
-# Allow/disallow new user signups via email to your project.
-# Apagado junto con [auth].enable_signup — ver la nota de allá arriba. Email es
-# el único proveedor habilitado, así que dejar éste en true reabriría el registro
-# entero aunque el de arriba diga false.
-enable_signup = false
+# Despite its name, this is the switch of the whole email provider
+# (GOTRUE_EXTERNAL_EMAIL_ENABLED): with false, nobody can log in with email and password
+# either ("Email logins are disabled"). Signups stay closed because of
+# [auth].enable_signup = false above (GOTRUE_DISABLE_SIGNUP), which wins over this one.
+enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true

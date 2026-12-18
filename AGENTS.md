@@ -127,6 +127,8 @@ El check no ve cambios hechos a mano sin migración: antes de commitear, revisar
 
 `db:push` y `db:types:prod` nombran el proyecto de producción (`fmvzwonzcnkrhjdeonaz`) en `package.json` en vez de leer la liga de `supabase link`. Esa liga vive en `supabase/.temp/`, que git ignora, así que las carpetas del mikitasks-runner y cualquier clon nuevo nacen sin ella y el CLI fallaba con «Cannot find project ref». La autenticación sale del token global del CLI (`supabase login`), no de la carpeta. El identificador no es secreto: va en la URL pública del proyecto.
 
+**El stack local se levanta en el minipc desde un clon de este repo**, `~/Documents/development/vichente-admin`, en el Docker sin root de `dvrango`. Los contenedores terminan en `_admin` (el `project_id` de `supabase/config.toml`) y arrancan solos al reiniciar. Un cambio en `config.toml` no llega solo: hay que actualizar ese clon y correr ahí `supabase stop && supabase start`, que conserva los datos. Lo que los borra es `supabase stop --no-backup`. Si hay que recrearlo desde cero: `supabase start` aplica las migraciones, `npm run db:refresh:local` carga el catálogo y las cuentas de prueba se vuelven a dar de alta (ver Testing).
+
 La URL de la DB local sale de `LOCAL_DATABASE_URL` (fuente única en `scripts/db-local-url.mjs`); sin la variable es la del minipc. La usan `db:migrate:local`, `db:schema:snapshot`/`check`, `db:rls:check` y `db:local:check`. `db:types:local` no: pasa por postgres-meta vía Kong, que siempre lee la base `postgres`.
 
 El porqué de cada tabla y función (decisiones, trampas, historia de RLS) vive en Obsidian: `02 Apps/v2-admin-web/Database Schema.md`. Ahí no se pegan columnas ni cuerpos de funciones.
@@ -145,9 +147,11 @@ Un solo usuario admin. Login email/password via Supabase Auth. RLS en todas las 
 
 ## Testing
 
-Usuario de pruebas en Supabase:
+Usuarios de prueba, solo en la DB local y con la misma contraseña (`Test1212*`):
 
 ```
-admin@dvranlabs.com
-Test1212*
+admin@dvranlabs.com      # admin
+reviewer@dvranlabs.com   # reviewer de Villa Unión; db:rls:check e in-directory-check.mjs lo necesitan
 ```
+
+No vienen en la copia de prod. Si la DB local se recrea, se dan de alta con la Auth Admin API (el registro está cerrado) y después se les pone `role` y `municipio` en `profiles`.
