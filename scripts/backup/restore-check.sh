@@ -1,62 +1,106 @@
 #!/usr/bin/env bash
 #
-# Verifica que un backup sea restaurable: baja un dump de R2, lo carga en una base
-# de PRUEBA y cuenta los negocios. Un backup que nunca se restauró no es un backup.
+# Checks that a backup can be restored: downloads a dump from R2, loads it into a TEST
+# database and counts the businesses. A backup that was never restored is not a backup.
 #
-#   ./restore-check.sh                      # el backup más reciente
-#   ./restore-check.sh --fecha 2026-08-27   # uno específico
-#   ./restore-check.sh --esperado 587       # falla si no coincide el conteo
+#   ./restore-check.sh                      # the most recent backup
+#   ./restore-check.sh --fecha 2026-08-27   # a specific one
+#   ./restore-check.sh --esperado 587       # fails if the count does not match
 #
-# ALCANCE: comprueba que la data está completa y es cargable. NO reconstruye un
-# Supabase funcional — eso es el restore de verdad, documentado en README.md.
+# SCOPE: it checks that the data is complete and loadable. It does NOT rebuild a working
+# Supabase project; that is the real restore, documented in README.md.
+#
+# The dump holds real customer data (orders, owner contacts), so the test database lives
+# only while the check runs: it is dropped on every exit, also when the check fails.
 #
 set -euo pipefail
 
-# Igual que backup-prod.sh: no depender del PATH de quien invoca (systemd, ssh no
-# interactivo, npm run). psql y rclone viven fuera del PATH mínimo.
+# Same as backup-prod.sh: do not depend on the caller's PATH (systemd, non-interactive
+# ssh, npm run). psql and rclone live outside the minimal PATH.
 export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH:/usr/lib/postgresql/17/bin"
 
 R2_BUCKET="vichente-backups"
 ENV_FILE="${VICHENTE_BACKUP_ENV:-$HOME/.config/vichente-backup/env}"
 
-# El cluster de Postgres donde se crea la base de prueba. Por defecto el del minipc.
-# Nunca se toca la base `postgres`: esa es la DB de desarrollo local.
+# The Postgres cluster where the test database is created. Defaults to the minipc's.
+# The `postgres` database is never touched: that is the local development DB.
 PG_HOST="${VICHENTE_PG_HOST:-100.96.221.80}"
 PG_PORT="${VICHENTE_PG_PORT:-54322}"
 PG_USER="${VICHENTE_PG_USER:-postgres}"
 PG_PASS="${VICHENTE_PG_PASS:-postgres}"
-DB_PRUEBA="vichente_restore_test"
+TEST_DB="vichente_restore_test"
 
-FECHA=""
-ESPERADO=""
+BACKUP_DATE=""
+EXPECTED=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --fecha)    FECHA="$2";    shift 2 ;;
-    --esperado) ESPERADO="$2"; shift 2 ;;
+    --fecha)    BACKUP_DATE="$2"; shift 2 ;;
+    --esperado) EXPECTED="$2";    shift 2 ;;
     *) echo "Opción desconocida: $1" >&2; exit 1 ;;
   esac
 done
 
-TMPDIR="$(mktemp -d)"
-trap 'rm -rf "$TMPDIR"' EXIT
+export PGPASSWORD="$PG_PASS"
+export PGSSLMODE=disable
+PSQL_BASE=(psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -v ON_ERROR_STOP=1 -q)
+
+drop_test_db() {
+  "${PSQL_BASE[@]}" -d postgres \
+    -c "set client_min_messages = warning;" \
+    -c "drop database if exists \"$TEST_DB\" with (force);"
+}
+
+# --- Cleanup ---------------------------------------------------------------
+
+# The downloaded dump lives here in plain text. The fixed prefix lets the next run remove
+# what a hard stop (kill -9, power loss) left behind.
+WORK_DIR_PREFIX="${TMPDIR:-/tmp}/vichente-restore-check"
+rm -rf "$WORK_DIR_PREFIX".*
+WORK_DIR="$(mktemp -d "$WORK_DIR_PREFIX.XXXXXX")"
+TEST_DB_CREATED=0
+
+cleanup() {
+  local status=$?
+  # A second signal, or a closed terminal, must not cut the cleanup short.
+  trap '' INT TERM HUP PIPE
+  trap - EXIT
+  if [ "$TEST_DB_CREATED" = 1 ] && ! drop_test_db; then
+    echo "✗ No se pudo borrar $TEST_DB en $PG_HOST:$PG_PORT. Tiene datos reales de clientes: hay que borrarla a mano." >&2
+    [ "$status" -ne 0 ] || status=1
+  fi
+  if ! rm -rf "$WORK_DIR"; then
+    echo "✗ No se pudo borrar $WORK_DIR. Tiene el respaldo con datos reales de clientes: hay que borrarlo a mano." >&2
+    [ "$status" -ne 0 ] || status=1
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+# When the ssh connection drops there is no HUP: the next write fails with PIPE.
+trap 'exit 141' PIPE
+
+# First thing, before anything else can fail: remove what a hard stop left behind.
+drop_test_db
 
 log() { printf '%s  %s\n' "$(date +%H:%M:%S)" "$*"; }
 
-# --- Configuración ---------------------------------------------------------
+# --- Configuration ---------------------------------------------------------
 
 [ -f "$ENV_FILE" ] || { echo "Error: no existe $ENV_FILE" >&2; exit 1; }
 # shellcheck disable=SC1090
 set -a; . "$ENV_FILE"; set +a
 
-# Sin esto rclone avisa en cada llamada que no encuentra rclone.conf. No falta:
-# los remotes se definen por variables de entorno, para no dejar secretos en disco.
+# Without this, rclone warns on every call that it cannot find rclone.conf. Nothing is
+# missing: the remotes are defined through environment variables, to keep secrets off disk.
 export RCLONE_CONFIG=/dev/null
 export RCLONE_CONFIG_R2_TYPE=s3
-# El token de R2 es Object Read & Write sobre un solo bucket, a propósito: no puede
-# crear buckets. rclone por defecto verifica/crea el bucket destino antes de escribir,
-# y eso devuelve 403 AccessDenied sobre CreateBucket. Se ve solo cuando --backup-dir
-# tiene algo que mover, o sea la primera vez que algo se borra en prod — que fue
-# exactamente cómo falló el backup del 2026-08-28.
+# The R2 token is Object Read & Write on a single bucket, on purpose: it cannot create
+# buckets. By default rclone checks/creates the destination bucket before writing, and
+# that returns 403 AccessDenied on CreateBucket. It only shows up when --backup-dir has
+# something to move, that is, the first time something is deleted in prod, which is
+# exactly how the 2026-08-28 backup failed.
 export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
 export RCLONE_CONFIG_R2_PROVIDER=Cloudflare
 export RCLONE_CONFIG_R2_ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
@@ -64,40 +108,37 @@ export RCLONE_CONFIG_R2_REGION=auto
 export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
 export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
 
-export PGPASSWORD="$PG_PASS"
-export PGSSLMODE=disable
-PSQL_BASE=(psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -v ON_ERROR_STOP=1 -q)
+# --- Pick and download the backup ------------------------------------------
 
-# --- Elegir y bajar el backup ----------------------------------------------
-
-if [ -z "$FECHA" ]; then
-  FECHA="$(rclone lsf "r2:${R2_BUCKET}/db/" --dirs-only | sed 's#/$##' | sort | tail -1)"
-  [ -n "$FECHA" ] || { echo "Error: no hay backups en r2:${R2_BUCKET}/db/" >&2; exit 1; }
+if [ -z "$BACKUP_DATE" ]; then
+  BACKUP_DATE="$(rclone lsf "r2:${R2_BUCKET}/db/" --dirs-only | sed 's#/$##' | sort | tail -1)"
+  [ -n "$BACKUP_DATE" ] || { echo "Error: no hay backups en r2:${R2_BUCKET}/db/" >&2; exit 1; }
 fi
-log "Verificando el backup del $FECHA"
+log "Verificando el backup del $BACKUP_DATE"
 
-rclone copy "r2:${R2_BUCKET}/db/${FECHA}/" "$TMPDIR" --stats-one-line
+rclone copy "r2:${R2_BUCKET}/db/${BACKUP_DATE}/" "$WORK_DIR" --stats-one-line
 for f in roles.sql.gz schema.sql.gz data.sql.gz; do
-  [ -f "$TMPDIR/$f" ] || { echo "Error: al backup del $FECHA le falta $f" >&2; exit 1; }
+  [ -f "$WORK_DIR/$f" ] || { echo "Error: al backup del $BACKUP_DATE le falta $f" >&2; exit 1; }
 done
-gzip -d "$TMPDIR"/*.sql.gz
+gzip -d "$WORK_DIR"/*.sql.gz
 
-# --- Base de prueba limpia -------------------------------------------------
+# --- Clean test database ---------------------------------------------------
 
-log "Recreando la base de prueba $DB_PRUEBA …"
-"${PSQL_BASE[@]}" -d postgres -c "drop database if exists \"$DB_PRUEBA\" with (force);"
-"${PSQL_BASE[@]}" -d postgres -c "create database \"$DB_PRUEBA\";"
+log "Creando la base de prueba $TEST_DB …"
+# Set before creating it: a signal between the two statements must still drop it.
+TEST_DB_CREATED=1
+"${PSQL_BASE[@]}" -d postgres -c "create database \"$TEST_DB\";"
 
-PSQL_PRUEBA=("${PSQL_BASE[@]}" -d "$DB_PRUEBA")
+PSQL_TEST=("${PSQL_BASE[@]}" -d "$TEST_DB")
 
-# El dump de `public` referencia schemas que Supabase administra por fuera (auth,
-# storage) y que una base nueva no tiene. Se crean como stubs para que las claves
-# foráneas resuelvan; no se restaura `auth` de verdad, es data que se re-registra sola.
+# The `public` dump references schemas that Supabase manages on its own (auth, storage)
+# and that a new database does not have. They are created as stubs so the foreign keys
+# resolve; `auth` is not really restored, that data registers itself again.
 #
-# Las extensiones son obligatorias, no un detalle: el dump NO incluye `unaccent`, y
-# `businesses` la usa en una columna generada. Sin ella el CREATE TABLE falla y se
-# cae en cascada todo lo que depende de esa tabla.
-"${PSQL_PRUEBA[@]}" <<'SQL'
+# The extensions are mandatory, not a detail: the dump does NOT include `unaccent`, and
+# `businesses` uses it in a generated column. Without it the CREATE TABLE fails and
+# everything that depends on that table falls with it.
+"${PSQL_TEST[@]}" <<'SQL'
 create schema if not exists auth;
 create schema if not exists storage;
 create schema if not exists extensions;
@@ -106,80 +147,93 @@ create extension if not exists "pg_trgm"   with schema "public";
 create extension if not exists "pgcrypto"  with schema "extensions";
 create extension if not exists "uuid-ossp" with schema "extensions";
 create table if not exists auth.users (id uuid primary key);
--- Las políticas RLS del dump llaman a estas funciones. Sin ellas las policies no se
--- crean; no afecta el conteo de data, pero deja el schema más fiel al de prod.
+-- The RLS policies in the dump call these functions. Without them the policies are not
+-- created; it does not affect the data count, but it keeps the schema closer to prod's.
 create or replace function auth.uid()  returns uuid language sql stable as $$ select null::uuid $$;
 create or replace function auth.role() returns text language sql stable as $$ select null::text $$;
 create or replace function auth.jwt()  returns jsonb language sql stable as $$ select null::jsonb $$;
 SQL
 
-# --- Cargar ----------------------------------------------------------------
+# --- Load ------------------------------------------------------------------
 
-# El dump fija `search_path` vacío para que todo quede calificado. Pero `businesses`
-# tiene una columna generada que llama a `immutable_unaccent`, y esa función está
-# definida sin calificar el schema (`SELECT unaccent('unaccent', $1)`). En prod resuelve
-# porque la sesión sí trae `public` en el path; con el path vacío no, y el CREATE TABLE
-# se cae arrastrando todo lo que depende de la tabla. Aquí se le devuelve un path usable.
+# The dump sets an empty `search_path` so everything is qualified. But `businesses` has a
+# generated column that calls `immutable_unaccent`, and that function is defined without
+# qualifying the schema (`SELECT unaccent('unaccent', $1)`). In prod it resolves because
+# the session does have `public` in the path; with an empty path it does not, and the
+# CREATE TABLE fails along with everything that depends on it. This restores a usable path.
 sed "s/^SELECT pg_catalog.set_config('search_path', '', false);/SELECT pg_catalog.set_config('search_path', 'public, extensions', false);/" \
-  "$TMPDIR/schema.sql" > "$TMPDIR/schema-local.sql"
+  "$WORK_DIR/schema.sql" > "$WORK_DIR/schema-local.sql"
 
-# ON_ERROR_STOP=0 a propósito: el schema trae GRANTs, publicaciones y extensiones que
-# sólo existen en la plataforma de Supabase y fallan aquí sin que eso invalide la data.
+# ON_ERROR_STOP=0 on purpose: the schema has GRANTs, publications and extensions that only
+# exist on the Supabase platform and fail here without invalidating the data.
 log "Cargando roles y schema (se esperan errores de plataforma) …"
-psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d "$DB_PRUEBA" -q -v ON_ERROR_STOP=0 \
-  -f "$TMPDIR/roles.sql" -f "$TMPDIR/schema-local.sql" >/dev/null 2>"$TMPDIR/schema.err" || true
+psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d "$TEST_DB" -q -v ON_ERROR_STOP=0 \
+  -f "$WORK_DIR/roles.sql" -f "$WORK_DIR/schema-local.sql" >/dev/null 2>"$WORK_DIR/schema.err" || true
 
-# Si la tabla no quedó, no tiene sentido cargar data: se muestra el error real y se corta.
-# La consulta se captura aparte para distinguir "la tabla no existe" de "psql falló":
-# metida directo en el `if`, un psql caído devuelve vacío y el script seguiría de largo
-# como si todo hubiera salido bien.
-if ! falta_tabla="$("${PSQL_PRUEBA[@]}" -tAc "select to_regclass('public.businesses') is null;")"; then
-  echo "✗ FALLÓ: no se pudo consultar $DB_PRUEBA en $PG_HOST:$PG_PORT." >&2
+# If the table is not there, loading data makes no sense: show the real error and stop.
+# The query is captured separately to tell "the table does not exist" from "psql failed":
+# placed directly in the `if`, a dead psql returns an empty string and the script would
+# carry on as if everything had gone well.
+if ! table_missing="$("${PSQL_TEST[@]}" -tAc "select to_regclass('public.businesses') is null;")"; then
+  echo "✗ FALLÓ: no se pudo consultar $TEST_DB en $PG_HOST:$PG_PORT." >&2
   exit 1
 fi
 
-if [ "$falta_tabla" = "t" ]; then
+if [ "$table_missing" = "t" ]; then
   echo "✗ FALLÓ: el schema no creó public.businesses. Primeros errores:" >&2
-  grep -E '^psql:.*ERROR' "$TMPDIR/schema.err" | head -10 >&2
-  cp "$TMPDIR/schema.err" ./restore-check-schema.err 2>/dev/null || true
+  grep -E '^psql:.*ERROR' "$WORK_DIR/schema.err" | head -10 >&2 || true
+  cp "$WORK_DIR/schema.err" ./restore-check-schema.err 2>/dev/null || true
   exit 1
 fi
 
 log "Cargando data …"
-# Mismo parche de search_path que en el schema: la columna generada `name_normalized`
-# se evalúa fila por fila durante el COPY, así que sin path usable el COPY de
-# `businesses` falla entero y la tabla queda vacía.
+# Same search_path patch as in the schema: the generated column `name_normalized` is
+# evaluated row by row during the COPY, so without a usable path the whole `businesses`
+# COPY fails and the table ends up empty.
 sed "s/^SELECT pg_catalog.set_config('search_path', '', false);/SELECT pg_catalog.set_config('search_path', 'public, extensions', false);/" \
-  "$TMPDIR/data.sql" > "$TMPDIR/data-local.sql"
+  "$WORK_DIR/data.sql" > "$WORK_DIR/data-local.sql"
 
-# session_replication_role=replica desactiva triggers y FKs durante la carga, para que
-# el orden de las tablas no importe y las referencias a auth.users no la tumben.
-# Los COPY de `auth.*` y `storage.*` fallan aquí a propósito: esas tablas son de la
-# plataforma y no se recrean en la base de prueba.
-{ echo "set session_replication_role = replica;"; cat "$TMPDIR/data-local.sql"; } \
-  | "${PSQL_PRUEBA[@]}" -v ON_ERROR_STOP=0 >/dev/null 2>"$TMPDIR/data.err" || true
+# session_replication_role=replica turns off triggers and FKs during the load, so the
+# table order does not matter and the references to auth.users do not break it.
+# The COPYs of `auth.*` and `storage.*` fail here on purpose: those tables belong to the
+# platform and are not recreated in the test database.
+#
+# Server logging is off for this session: on a failed COPY, Postgres writes part of the row
+# to its log, and the local stack keeps that log after the database is gone.
+{
+  echo "set log_min_messages = panic;"
+  echo "set log_min_error_statement = panic;"
+  echo "set session_replication_role = replica;"
+  cat "$WORK_DIR/data-local.sql"
+} \
+  | "${PSQL_TEST[@]}" -v ON_ERROR_STOP=0 >/dev/null 2>"$WORK_DIR/data.err" || true
 
-# --- Verificar -------------------------------------------------------------
+# --- Verify ----------------------------------------------------------------
 
-negocios="$("${PSQL_PRUEBA[@]}" -tAc 'select count(*) from public.businesses;')"
-categorias="$("${PSQL_PRUEBA[@]}" -tAc 'select count(*) from public.categories;' 2>/dev/null || echo '?')"
+businesses="$("${PSQL_TEST[@]}" -tAc 'select count(*) from public.businesses;')"
+categories="$("${PSQL_TEST[@]}" -tAc 'select count(*) from public.categories;' 2>/dev/null || echo '?')"
 
 echo
-echo "  Backup:     $FECHA"
-echo "  Negocios:   $negocios"
-echo "  Categorías: $categorias"
-echo "  Base:       $DB_PRUEBA en $PG_HOST:$PG_PORT"
+echo "  Backup:     $BACKUP_DATE"
+echo "  Negocios:   $businesses"
+echo "  Categorías: $categories"
+echo "  Base:       $TEST_DB en $PG_HOST:$PG_PORT (se borra al terminar)"
 echo
 
-if [ "$negocios" -lt 1 ]; then
-  echo "✗ FALLÓ: la tabla businesses quedó vacía. Errores en $TMPDIR/data.err" >&2
-  cp "$TMPDIR/data.err" "./restore-check-data.err" 2>/dev/null || true
+if [ "$businesses" -lt 1 ]; then
+  echo "✗ FALLÓ: la tabla businesses quedó vacía. Errores de esa tabla:" >&2
+  # data.err is not kept: a failed COPY quotes the whole row, with customer data. Postgres
+  # names the table in the CONTEXT that follows the error, so the error is printed only when
+  # that context is about `businesses`, and the context itself never is.
+  awk '/ERROR:/ { error = $0 }
+       (/ERROR:.*businesses/ || /COPY businesses, line/) && error { print error; error = "" }' \
+    "$WORK_DIR/data.err" | head -10 >&2 || true
   exit 1
 fi
 
-if [ -n "$ESPERADO" ] && [ "$negocios" -ne "$ESPERADO" ]; then
-  echo "✗ FALLÓ: se esperaban $ESPERADO negocios y se restauraron $negocios." >&2
+if [ -n "$EXPECTED" ] && [ "$businesses" -ne "$EXPECTED" ]; then
+  echo "✗ FALLÓ: se esperaban $EXPECTED negocios y se restauraron $businesses." >&2
   exit 1
 fi
 
-echo "✓ El backup del $FECHA es restaurable: $negocios negocios cargados."
+echo "✓ El backup del $BACKUP_DATE es restaurable: $businesses negocios cargados."

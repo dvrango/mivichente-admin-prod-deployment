@@ -77,6 +77,8 @@ npm run db:restore:check -- --fecha 2026-08-27 --esperado 587
 
 Baja el dump, lo carga en la base `vichente_restore_test` del minipc y cuenta los negocios. **No toca la base `postgres`**, que es la DB de desarrollo local.
 
+El dump trae datos reales de clientes, así que esa base y los archivos bajados se borran al terminar, también si la verificación falla o se interrumpe. Si algo no se pudo borrar, el comando falla y lo dice. Solo un corte seco (`kill -9`, el minipc apagado) los puede dejar; la siguiente corrida los borra al empezar.
+
 Esto comprueba que la data está completa y es cargable. No reconstruye un Supabase funcional — para eso está el procedimiento de abajo.
 
 ## Copia diaria en la DB local
